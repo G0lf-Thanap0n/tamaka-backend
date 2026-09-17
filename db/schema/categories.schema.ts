@@ -13,3 +13,7 @@ export const categories = pgTable("categories", {
   created_at: timestamp("created_at").defaultNow().notNull(),
   updated_at: timestamp("updated_at").defaultNow().notNull(),
 });
+
+export const categoriesTable = { categories } as const;
+
+export type Table = typeof categoriesTable;

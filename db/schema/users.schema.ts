@@ -18,7 +18,7 @@ export const userDepartmentEnum = pgEnum("user_department", [
   "งานป้องกันภัย",
 ]);
 
-export const user = pgTable("user", {
+export const users = pgTable("user", {
   user_id: uuid("user_id").primaryKey().defaultRandom(),
   user_name: varchar("user_name", { length: 50 }).notNull(),
   user_surname: varchar("user_surname", { length: 50 }).notNull(),
@@ -32,3 +32,7 @@ export const user = pgTable("user", {
   created_at: timestamp("created_at").defaultNow().notNull(),
   updated_at: timestamp("updated_at").defaultNow().notNull(),
 });
+
+export const usersTable = { users } as const;
+
+export type Table = typeof usersTable;

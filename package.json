@@ -3,13 +3,23 @@
   "version": "1.0.50",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "dev": "bun run --watch src/index.ts"
+    "dev": "bun run --watch src/index.ts",
+    "db:generate": "bun run drizzle-kit generate --config=config/drizzle.config.ts",
+    "db:migrate": "bun run drizzle-kit migrate --config=config/drizzle.config.ts",
+    "db:push": "bun run drizzle-kit push --config=config/drizzle.config.ts",
+    "db:studio": "bun run drizzle-kit studio --config=config/drizzle.config.ts"
   },
   "dependencies": {
+    "@elysia/cors": "^1.4.2",
+    "@elysia/html": "^1.4.1",
+    "@elysia/openapi": "^1.4.16",
+    "@elysiajs/cookie": "^0.8.0",
+    "@elysiajs/cors": "^1.4.2",
     "@neondatabase/serverless": "^1.1.0",
     "drizzle-orm": "^1.0.0-rc.4",
     "drizzle-typebox": "^0.3.3",
-    "elysia": "latest"
+    "elysia": "latest",
+    "elysia-rate-limit": "^5.1.1"
   },
   "devDependencies": {
     "bun-types": "latest",

@@ -18,3 +18,7 @@ export const postCategories = pgTable(
     }),
   ],
 );
+
+export const postCategoriesTable = { postCategories } as const;
+
+export type Table = typeof postCategoriesTable;
