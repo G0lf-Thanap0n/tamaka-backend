@@ -2,6 +2,7 @@ import { Elysia } from "elysia";
 import { rateLimit } from "elysia-rate-limit";
 import { cors } from "@elysiajs/cors";
 import { cookie } from "@elysiajs/cookie";
+import { usersRoute } from "./module/users/users.route";
 
 const app = new Elysia()
 
@@ -61,7 +62,7 @@ const app = new Elysia()
     }),
   )
 
-  .get("/", () => "Hello Elysia")
+  .use(usersRoute)
   .listen(3000);
 
 console.log(
