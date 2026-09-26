@@ -32,3 +32,20 @@ export const createUser = async (data: NewUser) => {
 
   return user;
 };
+
+export const findUserForLogin = async (user_username: string) => {
+  const [user] = await db
+    .select({
+      user_id: users.user_id,
+      user_username: users.user_username,
+      user_password: users.user_password,
+      user_role: users.user_role,
+      user_department: users.user_department,
+      user_active: users.user_active,
+    })
+    .from(users)
+    .where(eq(users.user_username, user_username))
+    .limit(1);
+
+  return user;
+};

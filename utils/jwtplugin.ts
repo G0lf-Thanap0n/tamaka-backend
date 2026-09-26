@@ -6,6 +6,7 @@ type JWTPayload = {
   role: "User" | "Manager" | "Admin";
 };
 
+// JWT Context
 export interface JWTContext {
   jwt: {
     sign: (payload: JWTPayload) => Promise<string>;

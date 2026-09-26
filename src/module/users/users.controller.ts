@@ -2,8 +2,9 @@ import { Context } from "elysia";
 import { signupUserService, registerUser } from "./users.service";
 import { NewUser } from "../../../db/schema/queries/users.query";
 import { JWTContext } from "../../../utils/jwtplugin";
+import { findUserForLogin } from "../../../db/schema/queries/users.query";
 
-type SignUpBody = NewUser;
+type UserBodyType = NewUser;
 
 // ---------------- SIGNUP CONTROLLER ----------------
 /**
@@ -15,7 +16,7 @@ export const signupUser = async ({
   body,
   set,
   jwt,
-}: Context<{ body: SignUpBody }> & JWTContext) => {
+}: Context<{ body: UserBodyType }> & JWTContext) => {
   try {
     // validate the body
     if (!body) {
@@ -45,6 +46,9 @@ export const signupUser = async ({
       role: user.user_role,
     });
 
+    // set user status to true
+    user.user_status = true;
+
     set.status = 201;
     return { success: true, message: "user created successfully", token, user };
   } catch (err) {
@@ -54,3 +58,95 @@ export const signupUser = async ({
     return { error: "internal server error" };
   }
 };
+
+// ---------------- LOGIN CONTROLLER ----------------
+/**
+ * @api [post] /api/users/login
+ * @description login user account
+ * @action public
+ * */
+export const loginUser = async ({
+  set,
+  body,
+  cookie: { access_token },
+  jwt,
+}: Context<{ body: UserBodyType }> & JWTContext) => {
+  try {
+    // check body
+    if (!body) {
+      throw new Error("No body provided");
+    }
+
+    // destructure username and password from body
+    const { user_username, user_password } = body;
+
+    //  find user by username for login
+    const user = await findUserForLogin(user_username);
+
+    const isValidPassword = await Bun.password.verify(
+      user_password,
+      user.user_password,
+    );
+
+    if (!user || !isValidPassword) {
+      set.status = 401;
+      return { error: "Invalid username of password" };
+    }
+
+    // generate token
+    const accessToken = await jwt.sign({
+      sub: user.user_id,
+      username: user.user_username,
+      role: user.user_role,
+    });
+
+    // Set cookie stateful for production
+    // access_token.set({
+    //   value: accessToken,
+    //   httpOnly: true,
+    //   maxAge: 15 * 60 * 1000,
+    //   secure: true,
+    //   sameSite: "none",
+    //   path: "/",
+    // });
+
+    // Set cookie stateful for testing in localhost
+    access_token.set({
+      value: accessToken,
+      httpOnly: true,
+      maxAge: 15 * 60 * 1000,
+      secure: true,
+      sameSite: "lax",
+      path: "/",
+    });
+
+    user.user_active = true;
+
+    set.status = 200;
+    return {
+      success: true,
+      message: "login successful",
+      data: { accessToken },
+      user: {
+        id: user.user_id,
+        username: user.user_username,
+        role: user.user_role,
+        department: user.user_department,
+        active: user.user_active,
+      },
+    };
+  } catch (err) {
+    console.error("Error during login", err);
+
+    set.status = 500;
+    return { error: "Internal server error" };
+  }
+};
+
+// ---------------- LOGOUT CONTROLLER ----------------
+/**
+ * @api [post] /api/users/logout
+ * @description logout user account
+ * @action public
+ * */
+export const logoutUser = async ({}) => {};
