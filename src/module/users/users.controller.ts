@@ -5,6 +5,7 @@ import {
   findUserForLogin,
   updateUserStatus,
   updateUserService,
+  findUserById,
 } from "../../../db/schema/queries/users.query";
 import { JWTContext } from "../../../utils/jwtplugin";
 
@@ -60,6 +61,49 @@ export const signupUser = async ({
 
     set.status = 500;
     return { error: "internal server error" };
+  }
+};
+
+// ---------------- GET ALL USER CONTROLLER ----------------
+/**
+ * @api [GET] /api/users
+ * @description Get all users
+ * @action admin
+ */
+export const getAllusers = async ({ set }: Context & JWTContext) => {
+  try {
+  } catch (err) {
+    console.error("Error during get all users:", err);
+
+    set.status = 500;
+    return { errror: "Internal server error" };
+  }
+};
+
+// ---------------- GET USER BY ID CONTROLLER ----------------
+// waiting for implement query name findUserById
+/**
+ * @api [GET] /api/users/:id
+ * @description Get a single user
+ * @action public
+ */
+export const getUserById = async ({ set, params }: Context & JWTContext) => {
+  try {
+    const { id } = params;
+    const user = await findUserById(id);
+
+    if (!user) {
+      set.status = 404;
+      return { error: "User not found" };
+    }
+
+    set.status = 200;
+    return { success: true, message: "User found successfully", user };
+  } catch (err) {
+    console.error("Error during get user by id:", err);
+
+    set.status = 500;
+    return { errror: "Internal server error" };
   }
 };
 
@@ -148,6 +192,11 @@ export const loginUser = async ({
 };
 
 // ---------------- UPDATE USER CONTROLLER ----------------
+/**
+ * @api [patch] /api/users/update/:id
+ * @description update a single user by id
+ * @action public + authentication
+ * */
 export const updateUser = async ({
   params,
   body,

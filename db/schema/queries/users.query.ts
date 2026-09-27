@@ -14,6 +14,17 @@ export const getAllUsers = async () => {
   return db.select().from(users).execute();
 };
 
+// get user data by id
+export const findUserById = async (userId: string) => {
+  const [user] = await db
+    .select()
+    .from(users)
+    .where(eq(users.user_id, userId))
+    .execute();
+
+  return user;
+};
+
 // check if the user already exists by username
 export const findUserByUsername = async (user_username: string) => {
   const [user] = await db
