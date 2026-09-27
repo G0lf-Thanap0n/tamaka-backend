@@ -33,6 +33,7 @@ export const createUser = async (data: NewUser) => {
   return user;
 };
 
+// find user by username for login
 export const findUserForLogin = async (user_username: string) => {
   const [user] = await db
     .select({
@@ -46,6 +47,23 @@ export const findUserForLogin = async (user_username: string) => {
     .from(users)
     .where(eq(users.user_username, user_username))
     .limit(1);
+
+  return user;
+};
+
+// find user_id and update user status
+export const updateUserStatus = async (
+  user_id: string,
+  user_status: boolean,
+) => {
+  const [user] = await db
+    .update(users)
+    .set({ user_status })
+    .where(eq(users.user_id, user_id))
+    .returning({
+      user_id: users.user_id,
+      user_username: users.user_status,
+    });
 
   return user;
 };

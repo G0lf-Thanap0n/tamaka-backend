@@ -1,8 +1,11 @@
 import { Context } from "elysia";
 import { signupUserService, registerUser } from "./users.service";
 import { NewUser } from "../../../db/schema/queries/users.query";
+import {
+  findUserForLogin,
+  updateUserStatus,
+} from "../../../db/schema/queries/users.query";
 import { JWTContext } from "../../../utils/jwtplugin";
-import { findUserForLogin } from "../../../db/schema/queries/users.query";
 
 type UserBodyType = NewUser;
 
@@ -149,4 +152,33 @@ export const loginUser = async ({
  * @description logout user account
  * @action public
  * */
-export const logoutUser = async ({}) => {};
+export const logoutUser = async ({
+  set,
+  cookie: { access_token },
+  jwt,
+}: Context & JWTContext) => {
+  try {
+    //  get token from cookie
+    const token = String(access_token.value);
+
+    if (token) {
+      const payload = await jwt.verify(token);
+
+      if (payload) {
+        // set user status to false
+        await updateUserStatus(payload.sub, false);
+      }
+    }
+
+    // remove cookie
+    access_token.remove();
+
+    set.status = 200;
+    return { success: true, message: "Logout successful (Cookie removed!)" };
+  } catch (err) {
+    console.error("Error during logout:", err);
+
+    set.status = 500;
+    return { error: "Internal server error" };
+  }
+};
