@@ -67,3 +67,35 @@ export const updateUserStatus = async (
 
   return user;
 };
+
+// update user service
+export const updateUserService = async (
+  user_id: string,
+  data: {
+    user_name?: string;
+    user_surname?: string;
+    user_username?: string;
+    user_department?: "สำนักปลัด" | "สาธารณสุข" | "กองคลัง" | "งานป้องกันภัย";
+    user_image?: string | null;
+  },
+) => {
+  const [updatedUser] = await db
+    .update(users)
+    .set({
+      ...data,
+      updated_at: new Date(),
+    })
+    .where(eq(users.user_id, user_id))
+    .returning({
+      user_id: users.user_id,
+      user_name: users.user_name,
+      user_surname: users.user_surname,
+      user_username: users.user_username,
+      user_department: users.user_department,
+      user_image: users.user_image,
+      user_role: users.user_role,
+      updated_at: users.updated_at,
+    });
+
+  return updatedUser;
+};

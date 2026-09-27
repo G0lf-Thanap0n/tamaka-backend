@@ -4,12 +4,13 @@ import { NewUser } from "../../../db/schema/queries/users.query";
 import {
   findUserForLogin,
   updateUserStatus,
+  updateUserService,
 } from "../../../db/schema/queries/users.query";
 import { JWTContext } from "../../../utils/jwtplugin";
 
 type UserBodyType = NewUser;
 
-// ---------------- SIGNUP CONTROLLER ----------------
+// ---------------- SIGNUP USER CONTROLLER ----------------
 /**
  * @api [post] /api/users/signup
  * @description Create a new user account
@@ -62,7 +63,7 @@ export const signupUser = async ({
   }
 };
 
-// ---------------- LOGIN CONTROLLER ----------------
+// ---------------- LOGIN USER CONTROLLER ----------------
 /**
  * @api [post] /api/users/login
  * @description login user account
@@ -146,7 +147,75 @@ export const loginUser = async ({
   }
 };
 
-// ---------------- LOGOUT CONTROLLER ----------------
+// ---------------- UPDATE USER CONTROLLER ----------------
+export const updateUser = async ({
+  params,
+  body,
+  set,
+  cookie: { access_token },
+  jwt,
+}: Context<{ body: UserBodyType }> & JWTContext) => {
+  try {
+    const { user_id } = params;
+    const {
+      user_name,
+      user_surname,
+      user_username,
+      user_department,
+      user_image,
+    } = body;
+
+    // check body
+    if (!body) {
+      return { status: "error", message: "No boyd provided" };
+    }
+
+    // get token from cookie
+    const token = access_token.value;
+
+    if (typeof token !== "string" || !token) {
+      set.status = 401;
+      return { error: "Unauthorized: No token provided" };
+    }
+
+    // verify token
+    const payload = await jwt.verify(token);
+
+    if (!payload) {
+      set.status = 401;
+      return { error: "Unauthorized: Invalid token or expired token" };
+    }
+
+    // check user is owner of the profile or admin
+    if (user_id !== payload.sub && payload.role !== "Admin") {
+      set.status = 403;
+      return { error: "Forbidden: You can only update your own profile" };
+    }
+
+    // update user
+    const updatedUser = await updateUserService(user_id, {
+      user_name,
+      user_surname,
+      user_username,
+      user_department,
+      user_image,
+    });
+
+    set.status = 200;
+    return {
+      success: true,
+      message: "User updated successfully",
+      data: updatedUser,
+    };
+  } catch (err) {
+    console.error("Error during updating user:", err);
+
+    set.status = 500;
+    return { error: "Internal server error" };
+  }
+};
+
+// ---------------- LOGOUT USER CONTROLLER ----------------
 /**
  * @api [post] /api/users/logout
  * @description logout user account
