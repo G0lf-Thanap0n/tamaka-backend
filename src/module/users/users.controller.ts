@@ -1,5 +1,10 @@
 import { Context } from "elysia";
-import { signupUserService, registerUser } from "./users.service";
+import {
+  signupUserService,
+  getAllUsersService,
+  registerUser,
+  deleteUserService,
+} from "./users.service";
 import { NewUser } from "../../../db/schema/queries/users.query";
 import {
   findUserForLogin,
@@ -70,8 +75,19 @@ export const signupUser = async ({
  * @description Get all users
  * @action admin
  */
-export const getAllusers = async ({ set }: Context & JWTContext) => {
+export const getAllusers = async ({ query, set }: Context & JWTContext) => {
   try {
+    const page = Number(query.page) || 1;
+    const pageSize = Number(query.pageSize) || 10;
+
+    const result = await getAllUsersService(page, pageSize);
+
+    set.status = 200;
+    return {
+      success: true,
+      message: "Get all users successfully",
+      ...result,
+    };
   } catch (err) {
     console.error("Error during get all users:", err);
 
@@ -81,7 +97,6 @@ export const getAllusers = async ({ set }: Context & JWTContext) => {
 };
 
 // ---------------- GET USER BY ID CONTROLLER ----------------
-// waiting for implement query name findUserById
 /**
  * @api [GET] /api/users/:id
  * @description Get a single user
@@ -295,6 +310,36 @@ export const logoutUser = async ({
     return { success: true, message: "Logout successful (Cookie removed!)" };
   } catch (err) {
     console.error("Error during logout:", err);
+
+    set.status = 500;
+    return { error: "Internal server error" };
+  }
+};
+
+// ----------------------------- DELETE USER CONTROLLER -----------------------------
+/**
+ * @api [DELETE] /api/users/deleted/:id
+ * @description Delete a single user
+ * @action public
+ */
+export const deleteUser = async ({ set, params }: Context & JWTContext) => {
+  const { id } = params;
+  try {
+    const deletedUser = await deleteUserService(id);
+
+    if (!deletedUser) {
+      set.status = 404;
+      return { error: "User not found" };
+    }
+
+    set.status = 200;
+    return {
+      success: true,
+      message: "User deleted successfully",
+      data: deletedUser,
+    };
+  } catch (err) {
+    console.error("Error during delete user:", err);
 
     set.status = 500;
     return { error: "Internal server error" };

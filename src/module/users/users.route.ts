@@ -2,9 +2,11 @@ import { Elysia, t } from "elysia";
 import {
   signupUser,
   loginUser,
+  getAllusers,
   getUserById,
   logoutUser,
   updateUser,
+  deleteUser,
 } from "./users.controller";
 import { jwtPlugin } from "../../../utils/jwtplugin";
 
@@ -13,6 +15,10 @@ export const usersRoute = new Elysia({ prefix: "/api/users" })
   .use(jwtPlugin)
 
   // waiting for fix validation all route 🏗
+  /**
+   * waiting to implement route
+   * @route SUSPEND USER ROUTE
+   */
 
   // ----------------------------- SIGNUP ROUTE -----------------------------
   /**
@@ -48,6 +54,14 @@ export const usersRoute = new Elysia({ prefix: "/api/users" })
       user_password: t.String(),
     }),
   })
+
+  // ----------------------------- GET ALL USERS ROUTE -----------------------------
+  /**
+   * @route /api/users
+   * @description Get all users
+   * @action admin
+   */
+  .get("/", getAllusers)
 
   // ----------------------------- GET USER BY ID ROUTE -----------------------------
   /**
@@ -87,4 +101,12 @@ export const usersRoute = new Elysia({ prefix: "/api/users" })
    * @description Logout a user
    * @action public + authentication
    */
-  .post("/logout", logoutUser);
+  .post("/logout", logoutUser)
+
+  // ----------------------------- DELETE USER ROUTE -----------------------------
+  /**
+   * @route /api/users/deleted/:id
+   * @description Delete a single user
+   * @action admin
+   */
+  .delete("/deleted/:id", deleteUser);
