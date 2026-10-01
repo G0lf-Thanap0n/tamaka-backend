@@ -12,7 +12,7 @@ import {
   updateUserService,
   findUserById,
 } from "../../../db/schema/queries/users.query";
-import { JWTContext } from "../../../utils/jwtplugin";
+import { JWTContext } from "../../../middleware/jwtplugin";
 
 type UserBodyType = NewUser;
 
@@ -54,7 +54,14 @@ export const signupUser = async ({
       sub: user.user_id,
       username: user.user_username,
       role: user.user_role,
+      exp: Math.floor(Date.now() / 1000) + 15 * 60,
     });
+
+    const payload = await jwt.verify(token);
+    if (!payload) {
+      set.status = 401;
+      return { error: "Unauthorized: Invalid token" };
+    }
 
     // set user status to true
     user.user_status = true;
@@ -161,9 +168,12 @@ export const loginUser = async ({
       sub: user.user_id,
       username: user.user_username,
       role: user.user_role,
+      exp: Math.floor(Date.now() / 1000) + 15 * 60,
     });
 
-    // Set cookie stateful for production
+    /**
+     * Set cookie stateful for production
+     */
     // access_token.set({
     //   value: accessToken,
     //   httpOnly: true,
@@ -173,7 +183,9 @@ export const loginUser = async ({
     //   path: "/",
     // });
 
-    // Set cookie stateful for testing in localhost
+    /**
+     * Set cookie stateful for testing in localhost
+     */
     access_token.set({
       value: accessToken,
       httpOnly: true,
@@ -343,5 +355,44 @@ export const deleteUser = async ({ set, params }: Context & JWTContext) => {
 
     set.status = 500;
     return { error: "Internal server error" };
+  }
+};
+
+// ----------------------------- AUTHENTICATE USER CONTROLLER -----------------------------
+/**
+ * @api [PATCH] /api/users/active/:id
+ * @description Update user status for suspend or active user
+ * @action admin
+ */
+
+export const authenticateUser = async ({
+  set,
+  cookie: { access_token },
+  jwt,
+}: Context & JWTContext) => {
+  const token = String(access_token.value);
+
+  if (!token) {
+    set.status = 401;
+    return { error: "Unauthorized: No token provided" };
+  }
+
+  const payload = await jwt.verify(token);
+
+  if (!payload) {
+    set.status = 401;
+    return { error: "Unauthorized: Invalid token or expired token" };
+  }
+
+  const user = await findUserById(payload.sub);
+
+  if (!user) {
+    set.status = 401;
+    return { error: "User not found" };
+  }
+
+  if (!user.user_active) {
+    set.status = 403;
+    return { error: "User account has been suspended" };
   }
 };

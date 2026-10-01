@@ -7,18 +7,19 @@ import {
   logoutUser,
   updateUser,
   deleteUser,
+  authenticateUser,
 } from "./users.controller";
-import { jwtPlugin } from "../../../utils/jwtplugin";
+import { jwtPlugin } from "../../../middleware/jwtplugin";
 
 export const usersRoute = new Elysia({ prefix: "/api/users" })
-
-  .use(jwtPlugin)
 
   // waiting for fix validation all route 🏗
   /**
    * waiting to implement route
    * @route SUSPEND USER ROUTE
    */
+
+  .use(jwtPlugin)
 
   // ----------------------------- SIGNUP ROUTE -----------------------------
   /**
@@ -53,6 +54,11 @@ export const usersRoute = new Elysia({ prefix: "/api/users" })
       user_username: t.String(),
       user_password: t.String(),
     }),
+  })
+
+  // Middleware to authenticate user for protected routes
+  .guard({
+    beforeHandle: authenticateUser,
   })
 
   // ----------------------------- GET ALL USERS ROUTE -----------------------------
