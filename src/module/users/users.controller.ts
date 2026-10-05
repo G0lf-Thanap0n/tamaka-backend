@@ -5,16 +5,18 @@ import {
   registerUser,
   deleteUserService,
 } from "./users.service";
-import { NewUser } from "../../../db/schema/queries/users.query";
+import {
+  LoginUserBodyType,
+  SignupUserBodyType,
+  UpdateUserBodyType,
+} from "./users.model";
 import {
   findUserForLogin,
   updateUserStatus,
   updateUserService,
   findUserById,
 } from "../../../db/schema/queries/users.query";
-import { JWTContext } from "../../../middleware/jwtplugin";
-
-type UserBodyType = NewUser;
+import { JWTContext } from "../../../utils/jwtplugin";
 
 // ---------------- SIGNUP USER CONTROLLER ----------------
 /**
@@ -26,7 +28,7 @@ export const signupUser = async ({
   body,
   set,
   jwt,
-}: Context<{ body: UserBodyType }> & JWTContext) => {
+}: Context<{ body: SignupUserBodyType }> & JWTContext) => {
   try {
     // validate the body
     if (!body) {
@@ -99,7 +101,7 @@ export const getAllusers = async ({ query, set }: Context & JWTContext) => {
     console.error("Error during get all users:", err);
 
     set.status = 500;
-    return { errror: "Internal server error" };
+    return { error: "Internal server error" };
   }
 };
 
@@ -111,8 +113,8 @@ export const getAllusers = async ({ query, set }: Context & JWTContext) => {
  */
 export const getUserById = async ({ set, params }: Context & JWTContext) => {
   try {
-    const { id } = params;
-    const user = await findUserById(id);
+    const { id: user_id } = params;
+    const user = await findUserById(user_id);
 
     if (!user) {
       set.status = 404;
@@ -125,7 +127,7 @@ export const getUserById = async ({ set, params }: Context & JWTContext) => {
     console.error("Error during get user by id:", err);
 
     set.status = 500;
-    return { errror: "Internal server error" };
+    return { error: "Internal server error" };
   }
 };
 
@@ -140,7 +142,7 @@ export const loginUser = async ({
   body,
   cookie: { access_token },
   jwt,
-}: Context<{ body: UserBodyType }> & JWTContext) => {
+}: Context<{ body: LoginUserBodyType }> & JWTContext) => {
   try {
     // check body
     if (!body) {
@@ -153,12 +155,17 @@ export const loginUser = async ({
     //  find user by username for login
     const user = await findUserForLogin(user_username);
 
+    if (!user) {
+      set.status = 401;
+      return { error: "Invalid username of password" };
+    }
+
     const isValidPassword = await Bun.password.verify(
       user_password,
       user.user_password,
     );
 
-    if (!user || !isValidPassword) {
+    if (!isValidPassword) {
       set.status = 401;
       return { error: "Invalid username of password" };
     }
@@ -177,7 +184,7 @@ export const loginUser = async ({
     // access_token.set({
     //   value: accessToken,
     //   httpOnly: true,
-    //   maxAge: 15 * 60 * 1000,
+    //   maxAge: 15 * 60,
     //   secure: true,
     //   sameSite: "none",
     //   path: "/",
@@ -195,6 +202,7 @@ export const loginUser = async ({
       path: "/",
     });
 
+    // set user status to true
     user.user_active = true;
 
     set.status = 200;
@@ -230,9 +238,10 @@ export const updateUser = async ({
   set,
   cookie: { access_token },
   jwt,
-}: Context<{ body: UserBodyType }> & JWTContext) => {
+}: Context<{ body: UpdateUserBodyType }> & JWTContext) => {
   try {
-    const { user_id } = params;
+    const { id: user_id } = params;
+
     const {
       user_name,
       user_surname,
@@ -243,7 +252,7 @@ export const updateUser = async ({
 
     // check body
     if (!body) {
-      return { status: "error", message: "No boyd provided" };
+      return { status: "error", message: "No body provided" };
     }
 
     // get token from cookie
@@ -285,6 +294,14 @@ export const updateUser = async ({
     };
   } catch (err) {
     console.error("Error during updating user:", err);
+
+    if (
+      err instanceof Error &&
+      err.message.includes("user_user_username_key")
+    ) {
+      set.status = 400;
+      return { error: "Username already exists" };
+    }
 
     set.status = 500;
     return { error: "Internal server error" };
@@ -335,9 +352,9 @@ export const logoutUser = async ({
  * @action public
  */
 export const deleteUser = async ({ set, params }: Context & JWTContext) => {
-  const { id } = params;
+  const { id: user_id } = params;
   try {
-    const deletedUser = await deleteUserService(id);
+    const deletedUser = await deleteUserService(user_id);
 
     if (!deletedUser) {
       set.status = 404;
@@ -355,44 +372,5 @@ export const deleteUser = async ({ set, params }: Context & JWTContext) => {
 
     set.status = 500;
     return { error: "Internal server error" };
-  }
-};
-
-// ----------------------------- AUTHENTICATE USER CONTROLLER -----------------------------
-/**
- * @api [PATCH] /api/users/active/:id
- * @description Update user status for suspend or active user
- * @action admin
- */
-
-export const authenticateUser = async ({
-  set,
-  cookie: { access_token },
-  jwt,
-}: Context & JWTContext) => {
-  const token = String(access_token.value);
-
-  if (!token) {
-    set.status = 401;
-    return { error: "Unauthorized: No token provided" };
-  }
-
-  const payload = await jwt.verify(token);
-
-  if (!payload) {
-    set.status = 401;
-    return { error: "Unauthorized: Invalid token or expired token" };
-  }
-
-  const user = await findUserById(payload.sub);
-
-  if (!user) {
-    set.status = 401;
-    return { error: "User not found" };
-  }
-
-  if (!user.user_active) {
-    set.status = 403;
-    return { error: "User account has been suspended" };
   }
 };

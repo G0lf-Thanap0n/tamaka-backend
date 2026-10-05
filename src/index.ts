@@ -63,8 +63,10 @@ const app = new Elysia()
   )
 
   .use(usersRoute)
-  .listen(3000);
 
+  .get("/", () => "Welcome to Tamaka Backend API 🦊")
+
+  .listen(Bun.env.PORT || 3030);
 console.log(
   `🦊 Elysia is running at ${app.server?.hostname}:${app.server?.port}`,
 );

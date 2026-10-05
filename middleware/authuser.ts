@@ -1,0 +1,46 @@
+import { Elysia } from "elysia";
+import { jwtPlugin } from "../utils/jwtplugin";
+import { findUserById } from "../db/schema/queries/users.query";
+
+// ----------------------------- AUTHENTICATE USER CONTROLLER -----------------------------
+/**
+ * @middleware authenticateUser
+ * @description Authenticate a user based on their JWT token and check if the user active status for suspended
+ * @action public
+ */
+
+export const authGuard = new Elysia({
+  name: "auth.guard",
+})
+  .use(jwtPlugin)
+  .derive({ as: "scoped" }, async ({ cookie: { access_token }, jwt, set }) => {
+    const token = String(access_token.value);
+
+    if (!token) {
+      set.status = 401;
+      throw new Error("Unauthorized: No token provided");
+    }
+
+    const payload = await jwt.verify(token);
+
+    if (!payload) {
+      set.status = 401;
+      throw new Error("Unauthorized: Invalid token or expired token");
+    }
+
+    const user = await findUserById(payload.sub);
+
+    if (!user) {
+      set.status = 401;
+      throw new Error("Unauthorized: User not found");
+    }
+
+    if (!user.user_active) {
+      set.status = 403;
+      throw new Error("Forbidden: User account is inactive");
+    }
+
+    return {
+      user,
+    };
+  });

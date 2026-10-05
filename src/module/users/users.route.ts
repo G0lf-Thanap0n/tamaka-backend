@@ -1,4 +1,4 @@
-import { Elysia, t } from "elysia";
+import { Elysia } from "elysia";
 import {
   signupUser,
   loginUser,
@@ -7,18 +7,22 @@ import {
   logoutUser,
   updateUser,
   deleteUser,
-  authenticateUser,
 } from "./users.controller";
-import { jwtPlugin } from "../../../middleware/jwtplugin";
+import { authGuard } from "../../../middleware/authuser";
+import {
+  SignupUserBodySchema,
+  LoginUserBodySchema,
+  UpdateUserBodySchema,
+  userCookie,
+  paramsUserId,
+} from "./users.model";
+
+import { jwtPlugin } from "../../../utils/jwtplugin";
+import { authorizeRole } from "../../../middleware/authrole";
 
 export const usersRoute = new Elysia({ prefix: "/api/users" })
 
-  // waiting for fix validation all route 🏗
-  /**
-   * waiting to implement route
-   * @route SUSPEND USER ROUTE
-   */
-
+  // JWT Plugin for signing and verifying JWT tokens 🔑
   .use(jwtPlugin)
 
   // ----------------------------- SIGNUP ROUTE -----------------------------
@@ -28,18 +32,7 @@ export const usersRoute = new Elysia({ prefix: "/api/users" })
    * @action public
    */
   .post("/signup", signupUser, {
-    body: t.Object({
-      user_name: t.String(),
-      user_surname: t.String(),
-      user_username: t.String(),
-      user_password: t.String(),
-      user_department: t.Union([
-        t.Literal("สำนักปลัด"),
-        t.Literal("สาธารณสุข"),
-        t.Literal("กองคลัง"),
-        t.Literal("งานป้องกันภัย"),
-      ]),
-    }),
+    body: SignupUserBodySchema,
   })
 
   // ----------------------------- LOGIN ROUTE -----------------------------
@@ -49,33 +42,23 @@ export const usersRoute = new Elysia({ prefix: "/api/users" })
    * @cookie Stateful access_token cookie
    * @action public
    */
-  .post("/login", loginUser as any, {
-    body: t.Object({
-      user_username: t.String(),
-      user_password: t.String(),
-    }),
+  .post("/login", loginUser, {
+    body: LoginUserBodySchema,
   })
 
-  // Middleware to authenticate user for protected routes
-  .guard({
-    beforeHandle: authenticateUser,
-  })
-
-  // ----------------------------- GET ALL USERS ROUTE -----------------------------
-  /**
-   * @route /api/users
-   * @description Get all users
-   * @action admin
-   */
-  .get("/", getAllusers)
-
+  // Middleware Plugin to authenticate user and check active status for suspended 🔐
+  // Middleware Plugin to authorize user based on their role 🔐
+  .use(authGuard)
+  .use(authorizeRole("User", "Manager"))
   // ----------------------------- GET USER BY ID ROUTE -----------------------------
   /**
    * @route /api/users/:id
    * @description Get a single user
    * @action public + authentication
    */
-  .get("/:id", getUserById)
+  .get("/:id", getUserById, {
+    params: paramsUserId,
+  })
 
   // ----------------------------- UPDATE USER ROUTE -----------------------------
   /**
@@ -84,21 +67,9 @@ export const usersRoute = new Elysia({ prefix: "/api/users" })
    * @action public + authentication
    */
   .patch("/update/:id", updateUser, {
-    params: t.Object({
-      id: t.String(),
-    }),
-    body: t.Object({
-      user_name: t.String(),
-      user_surname: t.String(),
-      user_username: t.String(),
-      user_password: t.String(),
-      user_department: t.Union([
-        t.Literal("สำนักปลัด"),
-        t.Literal("สาธารณสุข"),
-        t.Literal("กองคลัง"),
-        t.Literal("งานป้องกันภัย"),
-      ]),
-    }),
+    params: paramsUserId,
+    cookie: userCookie,
+    body: UpdateUserBodySchema,
   })
 
   // ----------------------------- LOGOUT ROUTE -----------------------------
@@ -107,7 +78,19 @@ export const usersRoute = new Elysia({ prefix: "/api/users" })
    * @description Logout a user
    * @action public + authentication
    */
-  .post("/logout", logoutUser)
+  .post("/logout", logoutUser, {
+    cookie: userCookie,
+  })
+
+  // Middleware Plugin to authorize user based on their role Admin 🔐
+  .use(authorizeRole("Admin"))
+  // ----------------------------- GET ALL USERS ROUTE -----------------------------
+  /**
+   * @route /api/users
+   * @description Get all users
+   * @action admin
+   */
+  .get("/", getAllusers)
 
   // ----------------------------- DELETE USER ROUTE -----------------------------
   /**
