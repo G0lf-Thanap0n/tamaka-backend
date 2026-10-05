@@ -1,4 +1,4 @@
-import { Elysia } from "elysia";
+import Elysia from "elysia";
 import {
   signupUser,
   loginUser,
@@ -46,10 +46,21 @@ export const usersRoute = new Elysia({ prefix: "/api/users" })
     body: LoginUserBodySchema,
   })
 
+  // ----------------------------- LOGOUT ROUTE -----------------------------
+  /**
+   * @route /api/users/logout
+   * @description Logout a user
+   * @action public + authentication
+   */
+  .post("/logout", logoutUser, {
+    cookie: userCookie,
+  })
+
   // Middleware Plugin to authenticate user and check active status for suspended 🔐
   // Middleware Plugin to authorize user based on their role 🔐
   .use(authGuard)
-  .use(authorizeRole("User", "Manager"))
+  .use(authorizeRole("Admin", "Manager"))
+
   // ----------------------------- GET USER BY ID ROUTE -----------------------------
   /**
    * @route /api/users/:id
@@ -70,16 +81,6 @@ export const usersRoute = new Elysia({ prefix: "/api/users" })
     params: paramsUserId,
     cookie: userCookie,
     body: UpdateUserBodySchema,
-  })
-
-  // ----------------------------- LOGOUT ROUTE -----------------------------
-  /**
-   * @route /api/users/logout
-   * @description Logout a user
-   * @action public + authentication
-   */
-  .post("/logout", logoutUser, {
-    cookie: userCookie,
   })
 
   // Middleware Plugin to authorize user based on their role Admin 🔐

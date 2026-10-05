@@ -12,8 +12,14 @@ type UserRole = "Admin" | "Manager" | "User";
 export const authorizeRole = (...allowedRoles: UserRole[]) =>
   new Elysia({ name: "auth.role" })
     .use(authGuard)
-    .onBeforeHandle(({ user, set }) => {
-      if (!allowedRoles.includes(user.user_role)) {
+    .onBeforeHandle({ as: "scoped" }, ({ user, set }) => {
+      // Check if the user role is not in the allowed roles
+      if (!user) {
+        set.status = 401;
+        return { error: "Unauthorized: No token provided" };
+      }
+
+      if (!allowedRoles.includes(user.user_role as UserRole)) {
         set.status = 403;
         return { error: "Forbidden: Insufficient permissions" };
       }
