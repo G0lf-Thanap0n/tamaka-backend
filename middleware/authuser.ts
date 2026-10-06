@@ -16,6 +16,7 @@ export const authGuard = new Elysia({
   .derive({ as: "scoped" }, async ({ cookie: { access_token }, jwt, set }) => {
     const token = String(access_token.value);
 
+    // check if the token is provided
     if (!token) {
       set.status = 401;
       throw new Error("Unauthorized: No token provided");
@@ -23,6 +24,7 @@ export const authGuard = new Elysia({
 
     const payload = await jwt.verify(token);
 
+    //  check if the payload is valid
     if (!payload) {
       set.status = 401;
       throw new Error("Unauthorized: Invalid token or expired token");
@@ -30,6 +32,7 @@ export const authGuard = new Elysia({
 
     const user = await findUserById(payload.sub);
 
+    // check if the user exists and is active
     if (!user) {
       set.status = 401;
       throw new Error("Unauthorized: User not found");

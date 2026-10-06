@@ -7,6 +7,7 @@ import {
   logoutUser,
   updateUser,
   deleteUser,
+  suspendUserById,
 } from "./users.controller";
 import { authGuard } from "../../../middleware/authuser";
 import {
@@ -46,20 +47,39 @@ export const usersRoute = new Elysia({ prefix: "/api/users" })
     body: LoginUserBodySchema,
   })
 
-  // ----------------------------- LOGOUT ROUTE -----------------------------
+  // Middleware Plugin to authenticate user and check active status for suspended 🔐
+  // Middleware Plugin to authorize user based on their role Admin 🔐
+  .use(authGuard)
+  .use(authorizeRole("Admin"))
+  // ----------------------------- GET ALL USERS ROUTE -----------------------------
   /**
-   * @route /api/users/logout
-   * @description Logout a user
-   * @action public + authentication
+   * @route /api/users
+   * @description Get all users
+   * @action admin
    */
-  .post("/logout", logoutUser, {
+  .get("/", getAllusers, {
+    params: paramsUserId,
     cookie: userCookie,
   })
 
-  // Middleware Plugin to authenticate user and check active status for suspended 🔐
+  // ----------------------------- GET ALL USERS ROUTE -----------------------------
+  /**
+   * @route /api/users/suspended
+   * @description Suspend a single user
+   * @action admin
+   */
+  .patch("/suspended/:id", suspendUserById)
+
+  // ----------------------------- DELETE USER ROUTE -----------------------------
+  /**
+   * @route /api/users/deleted/:id
+   * @description Delete a single user
+   * @action admin
+   */
+  .delete("/deleted/:id", deleteUser)
+
   // Middleware Plugin to authorize user based on their role 🔐
-  .use(authGuard)
-  .use(authorizeRole("Admin", "Manager"))
+  .use(authorizeRole("Manager", "User"))
 
   // ----------------------------- GET USER BY ID ROUTE -----------------------------
   /**
@@ -83,20 +103,12 @@ export const usersRoute = new Elysia({ prefix: "/api/users" })
     body: UpdateUserBodySchema,
   })
 
-  // Middleware Plugin to authorize user based on their role Admin 🔐
-  .use(authorizeRole("Admin"))
-  // ----------------------------- GET ALL USERS ROUTE -----------------------------
+  // ----------------------------- LOGOUT ROUTE -----------------------------
   /**
-   * @route /api/users
-   * @description Get all users
-   * @action admin
+   * @route /api/users/logout
+   * @description Logout a user
+   * @action public + authentication
    */
-  .get("/", getAllusers)
-
-  // ----------------------------- DELETE USER ROUTE -----------------------------
-  /**
-   * @route /api/users/deleted/:id
-   * @description Delete a single user
-   * @action admin
-   */
-  .delete("/deleted/:id", deleteUser);
+  .post("/logout", logoutUser, {
+    cookie: userCookie,
+  });

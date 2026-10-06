@@ -82,11 +82,11 @@ export const countUsers = async () => {
  * @controller getUserById
  * @description get user data by id
  */
-export const findUserById = async (userId: string) => {
+export const findUserById = async (user_id: string) => {
   const [user] = await db
     .select()
     .from(users)
-    .where(eq(users.user_id, userId))
+    .where(eq(users.user_id, user_id))
     .execute();
 
   return user;
@@ -189,7 +189,36 @@ export const deleteUser = async (user_id: string) => {
   return deletedUser;
 };
 
+// ---------------- getUserById query ----------------
+/**
+ * @controller getUserById
+ * @description get user by id
+ */
 // get user by id
-export const getUserById = async (userId: string) => {
-  return db.select().from(users).where(eq(users.user_id, userId)).execute();
+export const getUserById = async (user_id: string) => {
+  const [user] = await db
+    .select()
+    .from(users)
+    .where(eq(users.user_id, user_id))
+    .limit(1);
+  return user;
+};
+
+// ---------------- suspendUserById query ----------------
+/**
+ * @controller suspendUserById
+ * @description suspend user by id
+ */
+export const suspendUserService = async (user_id: string) => {
+  const [user] = await db
+    .update(users)
+    .set({ user_active: false })
+    .where(eq(users.user_id, user_id))
+    .returning({
+      user_id: users.user_id,
+      user_username: users.user_username,
+      user_active: users.user_active,
+    });
+
+  return user;
 };

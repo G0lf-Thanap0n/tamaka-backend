@@ -15,6 +15,7 @@ import {
   updateUserStatus,
   updateUserService,
   findUserById,
+  suspendUserService,
 } from "../../../db/schema/queries/users.query";
 import { JWTContext } from "../../../utils/jwtplugin";
 
@@ -75,33 +76,6 @@ export const signupUser = async ({
 
     set.status = 500;
     return { error: "internal server error" };
-  }
-};
-
-// ---------------- GET ALL USER CONTROLLER ----------------
-/**
- * @api [GET] /api/users
- * @description Get all users
- * @action admin
- */
-export const getAllusers = async ({ query, set }: Context & JWTContext) => {
-  try {
-    const page = Number(query.page) || 1;
-    const pageSize = Number(query.pageSize) || 10;
-
-    const result = await getAllUsersService(page, pageSize);
-
-    set.status = 200;
-    return {
-      success: true,
-      message: "Get all users successfully",
-      ...result,
-    };
-  } catch (err) {
-    console.error("Error during get all users:", err);
-
-    set.status = 500;
-    return { error: "Internal server error" };
   }
 };
 
@@ -203,7 +177,7 @@ export const loginUser = async ({
     });
 
     // set user status to true
-    user.user_active = true;
+    updateUserStatus(user.user_id, true);
 
     set.status = 200;
     return {
@@ -339,6 +313,93 @@ export const logoutUser = async ({
     return { success: true, message: "Logout successful (Cookie removed!)" };
   } catch (err) {
     console.error("Error during logout:", err);
+
+    set.status = 500;
+    return { error: "Internal server error" };
+  }
+};
+
+// ---------------- GET ALL USER CONTROLLER ----------------
+/**
+ * @api [GET] /api/users
+ * @description Get all users
+ * @action admin
+ */
+export const getAllusers = async ({ query, set }: Context & JWTContext) => {
+  try {
+    const page = Number(query.page) || 1;
+    const pageSize = Number(query.pageSize) || 10;
+
+    const result = await getAllUsersService(page, pageSize);
+
+    set.status = 200;
+    return {
+      success: true,
+      message: "Get all users successfully",
+      ...result,
+    };
+  } catch (err) {
+    console.error("Error during get all users:", err);
+
+    set.status = 500;
+    return { error: "Internal server error" };
+  }
+};
+
+// ----------------SUSPEND USER CONTROLLER ----------------
+/**
+ * @api [PATCH] api/users/suspended/:id
+ * @description Suspend a single user
+ * @action admin
+ */
+export const suspendUserById = async ({
+  params,
+  set,
+  cookie: { access_token },
+  jwt,
+}: Context & JWTContext) => {
+  try {
+    const { id: user_id } = params;
+
+    // get token from cookie
+    const token = access_token.value;
+
+    if (typeof token !== "string" || !token) {
+      set.status = 401;
+      return { error: "Unauthorized: No token provided" };
+    }
+
+    // verify token
+    const payload = await jwt.verify(token);
+
+    if (!payload) {
+      set.status = 401;
+      return { error: "Unauthorized: Invalid token or expired token" };
+    }
+
+    // check user is owner of the profile or admin
+    if (user_id !== payload.sub && payload.role !== "Admin") {
+      set.status = 403;
+      return { error: "Forbidden: You can only update your own profile" };
+    }
+
+    // suspend user
+    const result = await suspendUserService(user_id);
+
+    //  check if user exists
+    if (!result) {
+      set.status = 404;
+      return { error: "User not found" };
+    }
+
+    set.status = 200;
+    return {
+      success: true,
+      message: "User suspended successfully",
+      data: result,
+    };
+  } catch (err) {
+    console.error("Error during suspend user:", err);
 
     set.status = 500;
     return { error: "Internal server error" };
