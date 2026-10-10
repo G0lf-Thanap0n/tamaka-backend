@@ -1,0 +1,59 @@
+import { t } from "elysia";
+import { createInsertSchema } from "drizzle-typebox";
+import { postsTable } from "../../../db/schema/posts.schema";
+
+// ----------------------------- Params Model for UPDATE ROUTE 🕒 -----------------------------
+export const paramsUserId = t.Object({ id: t.String() });
+
+export type ParamsUserIdType = typeof paramsUserId.static;
+
+// ----------------------------- Cookie Model 🍪 -----------------------------
+export const userCookie = t.Object({
+  access_token: t.Optional(t.String()),
+});
+
+export type UserCookieType = typeof userCookie.static;
+
+// ----------------------------- Body Model for GET ALL POSTS ROUTE 💪  -----------------------------
+export const postGetAllBodySchema = t.Object({
+  limit: t.Optional(
+    t.String({
+      pattern: "^[0-9]+$",
+      description: "Quanity of posts you want to get",
+    }),
+  ),
+  cursor: t.Optional(
+    t.String({
+      minLength: 1,
+      description: "Cursor for get next post",
+    }),
+  ),
+});
+
+// ----------------------------- Body Model for CREATE POST ROUTE 💪  -----------------------------
+const postCreateBodySchema = createInsertSchema(postsTable.posts, {
+  post_title: (schema) => t.String({ ...schema, minLength: 1, maxLength: 200 }),
+  post_description: (schema) =>
+    t.String({ ...schema, minLength: 1, maxLength: 500 }),
+});
+
+export const createPostBodySchema = t.Pick(postCreateBodySchema, [
+  "post_title",
+  "post_description",
+]);
+
+export type createPostBodyType = typeof createPostBodySchema.static;
+
+// ----------------------------- Body Model for UPDATE ROUTE 💪  -----------------------------
+export const postUpdateBodySchema = createInsertSchema(postsTable.posts, {
+  post_title: (schema) => t.String({ ...schema, minLength: 1, maxLength: 200 }),
+  post_description: (schema) =>
+    t.String({ ...schema, minLength: 1, maxLength: 500 }),
+});
+
+export const updatePostBodySchema = t.Pick(postUpdateBodySchema, [
+  "post_title",
+  "post_description",
+]);
+
+export type updatePostBodyType = typeof updatePostBodySchema.static;

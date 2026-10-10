@@ -1,4 +1,4 @@
-import { Elysia } from "elysia";
+import Elysia, { Context } from "elysia";
 import { jwtPlugin } from "../utils/jwtplugin";
 import { findUserById } from "../db/schema/queries/users.query";
 
@@ -9,12 +9,33 @@ import { findUserById } from "../db/schema/queries/users.query";
  * @action public
  */
 
+// ----------------------------- AuthUser for user -----------------------------
+export type AuthUser = {
+  user_id: string;
+  user_name: string;
+  user_surname: string;
+  user_username: string;
+  user_department: "สำนักปลัด" | "สาธารณสุข" | "กองคลัง" | "งานป้องกันภัย";
+  user_role: "Admin" | "Manager" | "User";
+  user_image: string | null;
+  user_active: boolean;
+  user_status: boolean;
+  created_at: Date;
+  updated_at: Date;
+};
+
+// ----------------------------- AuthContext for controller -----------------------------
+export type AuthContext = Context & {
+  user: AuthUser;
+};
+
+// ----------------------------- AUTH GUARD -----------------------------
 export const authGuard = new Elysia({
   name: "auth.guard",
 })
   .use(jwtPlugin)
   .derive({ as: "scoped" }, async ({ cookie: { access_token }, jwt, set }) => {
-    const token = String(access_token.value);
+    const token = (access_token.value as string) || undefined;
 
     // check if the token is provided
     if (!token) {

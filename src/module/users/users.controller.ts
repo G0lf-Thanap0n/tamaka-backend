@@ -325,7 +325,7 @@ export const logoutUser = async ({
  * @description Get all users
  * @action admin
  */
-export const getAllusers = async ({ query, set }: Context & JWTContext) => {
+export const getAllusers = async ({ query, set }: Context) => {
   try {
     const page = Number(query.page) || 1;
     const pageSize = Number(query.pageSize) || 10;
