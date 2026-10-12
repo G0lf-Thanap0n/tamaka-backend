@@ -23,10 +23,12 @@ import { authorizeRole } from "../../../middleware/authrole";
 
 export const usersRoute = new Elysia({ prefix: "/api/users" })
 
+  // ----------------------------- Public Routes -----------------------------
+
   // JWT Plugin for signing and verifying JWT tokens 🔑
   .use(jwtPlugin)
 
-  // ----------------------------- SIGNUP ROUTE -----------------------------
+  // --- SIGNUP ROUTE -----------------------------
   /**
    * @route /api/users/signup
    * @description Create a new user account
@@ -36,7 +38,7 @@ export const usersRoute = new Elysia({ prefix: "/api/users" })
     body: SignupUserBodySchema,
   })
 
-  // ----------------------------- LOGIN ROUTE -----------------------------
+  // ---- LOGIN ROUTE -----------------------------
   /**
    * @route /api/users/login
    * @description Login a user
@@ -47,7 +49,17 @@ export const usersRoute = new Elysia({ prefix: "/api/users" })
     body: LoginUserBodySchema,
   })
 
-  // ----------------------------- LOGOUT ROUTE -----------------------------
+  // --- GET USER BY ID ROUTE -----------------------------
+  /**
+   * @route /api/users/admin/:id
+   * @description Get a single user
+   * @action public + authentication
+   */
+  .get("/:id", getUserById, {
+    params: paramsUserId,
+  })
+
+  // ---- LOGOUT ROUTE -----------------------------
   /**
    * @route /api/users/logout
    * @description Logout a user
@@ -57,17 +69,20 @@ export const usersRoute = new Elysia({ prefix: "/api/users" })
     cookie: userCookie,
   })
 
+  // ----------------------------- Admin Routes -----------------------------
+
   // Middleware Plugin to authenticate user and check active status for suspended 🔐
-  // Middleware Plugin to authorize user based on their role Admin 🔐
   .use(authGuard)
 
   .group("/admin", (app) =>
     app
       .use(authGuard)
-      .use(authorizeRole("Admin")) //waiting to fix👷‍♂️🏗
-      // ----------------------------- GET ALL USERS ROUTE -----------------------------
+
+      // Middleware Plugin to authorize user based on their role Admin 🔐
+      .use(authorizeRole("Admin"))
+      // --- GET ALL USERS ROUTE -----------------------------
       /**
-       * @route /api/users
+       * @route /api/users/admin
        * @description Get all users
        * @action admin
        */
@@ -75,19 +90,9 @@ export const usersRoute = new Elysia({ prefix: "/api/users" })
         cookie: userCookie,
       })
 
-      // ----------------------------- GET USER BY ID ROUTE -----------------------------
+      // --- GET ALL USERS ROUTE -----------------------------
       /**
-       * @route /api/users/:id
-       * @description Get a single user
-       * @action public + authentication
-       */
-      .get("/:id", getUserById, {
-        params: paramsUserId,
-      })
-
-      // ----------------------------- GET ALL USERS ROUTE -----------------------------
-      /**
-       * @route /api/users/suspended
+       * @route /api/users/admin/suspended/:id
        * @description Suspend a single user
        * @action admin
        */
@@ -95,33 +100,26 @@ export const usersRoute = new Elysia({ prefix: "/api/users" })
         body: suspendUserBodySchema,
       })
 
-      // ----------------------------- DELETE USER ROUTE -----------------------------
+      // --- DELETE USER ROUTE -----------------------------
       /**
-       * @route /api/users/deleted/:id
+       * @route /api/users/admin/deleted/:id
        * @description Delete a single user
        * @action admin
        */
       .delete("/deleted/:id", deleteUser),
   )
 
+  // ----------------------------- User Routes -----------------------------
   .group("/member", (app) =>
     app
       .use(authGuard)
-      // Middleware Plugin to authorize user based on their role 🔐
-      .use(authorizeRole("Manager", "User")) // waiting to fix👷‍♂️🏗
-      // ----------------------------- GET USER BY ID ROUTE -----------------------------
-      /**
-       * @route /api/users/:id
-       * @description Get a single user
-       * @action public + authentication
-       */
-      .get("/:id", getUserById, {
-        params: paramsUserId,
-      })
 
-      // ----------------------------- UPDATE USER ROUTE -----------------------------
+      // Middleware Plugin to authorize user based on their role 🔐
+      .use(authorizeRole("Manager", "User"))
+
+      // --- UPDATE USER ROUTE -----------------------------
       /**
-       * @api [PATCH] /api/users/update/:id
+       * @api [PATCH] /api/users/member/update/:id
        * @description Update a single user by id
        * @action public + authentication
        */
