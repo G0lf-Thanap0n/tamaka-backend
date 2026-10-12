@@ -9,6 +9,7 @@ import {
   LoginUserBodyType,
   SignupUserBodyType,
   UpdateUserBodyType,
+  suspendUserBodyType,
 } from "./users.model";
 import {
   findUserForLogin,
@@ -355,11 +356,13 @@ export const getAllusers = async ({ query, set }: Context) => {
 export const suspendUserById = async ({
   params,
   set,
+  body,
   cookie: { access_token },
   jwt,
-}: Context & JWTContext) => {
+}: Context<{ body: suspendUserBodyType }> & JWTContext) => {
   try {
     const { id: user_id } = params;
+    const { user_active } = body;
 
     // get token from cookie
     const token = access_token.value;
@@ -384,7 +387,7 @@ export const suspendUserById = async ({
     }
 
     // suspend user
-    const result = await suspendUserService(user_id);
+    const result = await suspendUserService(user_id, user_active);
 
     //  check if user exists
     if (!result) {

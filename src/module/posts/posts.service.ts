@@ -14,8 +14,11 @@ export const getAllPostsService = async (
   return await getAllPosts(cursor, limit);
 };
 
-export const suspendPostService = async (post_id: string) => {
-  return await suspendPostById(post_id);
+export const suspendPostService = async (
+  post_id: string,
+  post_active: boolean,
+) => {
+  return await suspendPostById(post_id, post_active);
 };
 
 export const deletePostService = async (post_id: string) => {

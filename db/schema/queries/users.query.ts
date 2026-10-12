@@ -208,10 +208,13 @@ export const getUserById = async (user_id: string) => {
  * @controller suspendUserById
  * @description suspend user by id
  */
-export const suspendUserService = async (user_id: string) => {
+export const suspendUserService = async (
+  user_id: string,
+  user_active: boolean,
+) => {
   const [user] = await db
     .update(users)
-    .set({ user_active: false })
+    .set({ user_active })
     .where(eq(users.user_id, user_id))
     .returning({
       user_id: users.user_id,

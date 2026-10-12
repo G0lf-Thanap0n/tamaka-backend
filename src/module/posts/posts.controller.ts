@@ -10,7 +10,11 @@ import {
   deletePostService,
 } from "./posts.service";
 import { AuthContext } from "../../../middleware/authuser";
-import { createPostBodyType, updatePostBodyType } from "./posts.model";
+import {
+  createPostBodyType,
+  updatePostBodyType,
+  suspendPostBodyType,
+} from "./posts.model";
 
 // ----------------------------- GET ALL POST ROUTE -----------------------------
 /**
@@ -76,7 +80,7 @@ export const getAllPosts = async ({ query, set }: Context) => {
       ? btoa(
           JSON.stringify({
             created_at: result.nextCursor.created_at.toISOString(),
-            post_id: result.nextCursor.posts_id,
+            post_id: result.nextCursor.post_id,
           }),
         )
       : null;
@@ -197,10 +201,16 @@ export const updatePost = async ({
  * @description Suspend a single posts by id
  * @action User, Manager
  */
-export const suspendPostById = async ({ set, params }: Context) => {
+export const suspendPostById = async ({
+  set,
+  params,
+  body,
+}: AuthContext & { body: suspendPostBodyType }) => {
   try {
     const { id: post_id } = params;
-    const result = await suspendPostService(post_id);
+    const { post_active } = body;
+
+    const result = await suspendPostService(post_id, post_active);
 
     if (!result) {
       set.status = 404;

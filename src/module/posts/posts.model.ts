@@ -57,3 +57,14 @@ export const updatePostBodySchema = t.Pick(postUpdateBodySchema, [
 ]);
 
 export type updatePostBodyType = typeof updatePostBodySchema.static;
+
+// ----------------------------- Body Model for UPDATE ROUTE 💪  -----------------------------
+export const postSuspendBodySchema = createInsertSchema(postsTable.posts, {
+  post_active: (schema) => t.Boolean({ ...schema, default: true }),
+});
+
+export const suspendPostBodySchema = t.Pick(postSuspendBodySchema, [
+  "post_active",
+]);
+
+export type suspendPostBodyType = typeof suspendPostBodySchema.static;

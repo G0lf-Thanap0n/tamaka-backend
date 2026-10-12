@@ -48,7 +48,7 @@ export const getAllPosts = async (
       hasNextPage && data.length > 0
         ? {
             created_at: data[data.length - 1].created_at,
-            posts_id: data[data.length - 1].post_id,
+            post_id: data[data.length - 1].post_id,
           }
         : null,
   };
@@ -110,10 +110,13 @@ export const updatePostQuery = async (
  * @service suspendPostService
  * @description suspend post by id
  */
-export const suspendPostById = async (post_id: string) => {
+export const suspendPostById = async (
+  post_id: string,
+  post_active: boolean,
+) => {
   const [post] = await db
     .update(posts)
-    .set({ post_active: false })
+    .set({ post_active })
     .where(eq(posts.post_id, post_id))
     .returning({
       post_id: posts.post_id,

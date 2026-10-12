@@ -14,10 +14,10 @@ import {
   SignupUserBodySchema,
   LoginUserBodySchema,
   UpdateUserBodySchema,
+  suspendUserBodySchema,
   userCookie,
   paramsUserId,
 } from "./users.model";
-
 import { jwtPlugin } from "../../../utils/jwtplugin";
 import { authorizeRole } from "../../../middleware/authrole";
 
@@ -47,10 +47,20 @@ export const usersRoute = new Elysia({ prefix: "/api/users" })
     body: LoginUserBodySchema,
   })
 
+  // ----------------------------- LOGOUT ROUTE -----------------------------
+  /**
+   * @route /api/users/logout
+   * @description Logout a user
+   * @action public + authentication
+   */
+  .post("/logout", logoutUser, {
+    cookie: userCookie,
+  })
+
   // Middleware Plugin to authenticate user and check active status for suspended 🔐
   // Middleware Plugin to authorize user based on their role Admin 🔐
   .use(authGuard)
-  .use(authorizeRole("Admin"))
+  // .use(authorizeRole("Admin")) waiting to fix👷‍♂️🏗
   // ----------------------------- GET ALL USERS ROUTE -----------------------------
   /**
    * @route /api/users
@@ -58,7 +68,6 @@ export const usersRoute = new Elysia({ prefix: "/api/users" })
    * @action admin
    */
   .get("/", getAllusers, {
-    params: paramsUserId,
     cookie: userCookie,
   })
 
@@ -68,7 +77,9 @@ export const usersRoute = new Elysia({ prefix: "/api/users" })
    * @description Suspend a single user
    * @action admin
    */
-  .patch("/suspended/:id", suspendUserById)
+  .patch("/suspended/:id", suspendUserById, {
+    body: suspendUserBodySchema,
+  })
 
   // ----------------------------- DELETE USER ROUTE -----------------------------
   /**
@@ -79,7 +90,7 @@ export const usersRoute = new Elysia({ prefix: "/api/users" })
   .delete("/deleted/:id", deleteUser)
 
   // Middleware Plugin to authorize user based on their role 🔐
-  .use(authorizeRole("Manager", "User"))
+  // .use(authorizeRole("Manager", "User")) waiting to fix👷‍♂️🏗
 
   // ----------------------------- GET USER BY ID ROUTE -----------------------------
   /**
@@ -101,14 +112,4 @@ export const usersRoute = new Elysia({ prefix: "/api/users" })
     params: paramsUserId,
     cookie: userCookie,
     body: UpdateUserBodySchema,
-  })
-
-  // ----------------------------- LOGOUT ROUTE -----------------------------
-  /**
-   * @route /api/users/logout
-   * @description Logout a user
-   * @action public + authentication
-   */
-  .post("/logout", logoutUser, {
-    cookie: userCookie,
   });

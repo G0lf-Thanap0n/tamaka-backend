@@ -9,7 +9,7 @@ import { findUserById } from "../db/schema/queries/users.query";
  * @action public
  */
 
-// ----------------------------- AuthUser for user -----------------------------
+// --- AuthUser for user -----------------------------
 export type AuthUser = {
   user_id: string;
   user_name: string;
@@ -24,12 +24,12 @@ export type AuthUser = {
   updated_at: Date;
 };
 
-// ----------------------------- AuthContext for controller -----------------------------
+// --- AuthContext for controller -----------------------------
 export type AuthContext = Context & {
   user: AuthUser;
 };
 
-// ----------------------------- AUTH GUARD -----------------------------
+// --- AUTH GUARD -----------------------------
 export const authGuard = new Elysia({
   name: "auth.guard",
 })

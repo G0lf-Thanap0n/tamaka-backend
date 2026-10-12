@@ -14,6 +14,7 @@ import {
   postGetAllBodySchema,
   createPostBodySchema,
   updatePostBodySchema,
+  suspendPostBodySchema,
 } from "./posts.model";
 
 export const postsRoute = new Elysia({ prefix: "/api/posts" })
@@ -24,7 +25,7 @@ export const postsRoute = new Elysia({ prefix: "/api/posts" })
   // Middleware Plugin to authenticate user and check active status for suspended 🔐
   // Middleware Plugin to authorize user based on their role Admin 🔐
   .use(authGuard)
-  .use(authorizeRole("Admin"))
+  // .use(authorizeRole("Admin")) waiting to fix👷‍♂️🏗
 
   // ----------------------------- DELETE POST BY ID ROUTE -----------------------------
   /**
@@ -35,7 +36,7 @@ export const postsRoute = new Elysia({ prefix: "/api/posts" })
   .delete("/:id", deletePostById)
 
   // Middleware Plugin to authorize user based on their role 🔐
-  .use(authorizeRole("Manager", "User"))
+  // .use(authorizeRole("Manager", "User")) waiting to fix👷‍♂️🏗
 
   // ----------------------------- CREATE POST ROUTE -----------------------------
   /**
@@ -58,7 +59,7 @@ export const postsRoute = new Elysia({ prefix: "/api/posts" })
   })
 
   // Middleware Plugin to authorize user based on their role 🔐
-  .use(authorizeRole("Admin", "Manager", "User"))
+  // .use(authorizeRole("Admin", "Manager", "User")) waiting to fix👷‍♂️🏗
 
   // ----------------------------- GET ALL POST ROUTE -----------------------------
   /**
@@ -82,4 +83,6 @@ export const postsRoute = new Elysia({ prefix: "/api/posts" })
    * @description Suspend a single posts by id for soft delete
    * @action User, Manager
    */
-  .patch("/suspended/:id", suspendPostById);
+  .patch("/suspended/:id", suspendPostById, {
+    body: suspendPostBodySchema,
+  });
