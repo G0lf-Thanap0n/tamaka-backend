@@ -37,7 +37,7 @@ export const createUser = async (data: NewUser) => {
 /**
  * @controller getAllusers
  * @service getAllUsersService
- * @description get all users data ascending by created_at and user_id for pagination
+ * @description get all users data ascending by created_at and user_id for offset pagination
  */
 export const getAllUsers = async (page: number, pageSize: number) => {
   const offset = (page - 1) * pageSize;
@@ -177,7 +177,6 @@ export const updateUserStatus = async (
  * @service deleteUserService
  * @description delete user data by id
  */
-// delete user service
 export const deleteUser = async (user_id: string) => {
   const [deletedUser] = await db
     .delete(users)
@@ -209,10 +208,13 @@ export const getUserById = async (user_id: string) => {
  * @controller suspendUserById
  * @description suspend user by id
  */
-export const suspendUserService = async (user_id: string) => {
+export const suspendUserService = async (
+  user_id: string,
+  user_active: boolean,
+) => {
   const [user] = await db
     .update(users)
-    .set({ user_active: false })
+    .set({ user_active })
     .where(eq(users.user_id, user_id))
     .returning({
       user_id: users.user_id,

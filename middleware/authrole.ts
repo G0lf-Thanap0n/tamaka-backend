@@ -13,6 +13,10 @@ export const authorizeRole = (...allowedRoles: UserRole[]) =>
   new Elysia({ name: "auth.role" })
     .use(authGuard)
     .onBeforeHandle({ as: "scoped" }, ({ user, set }) => {
+      // console.log("user:", user);
+      // console.log("User role:", user?.user_role);
+      // console.log("Allowed roles:", allowedRoles);
+
       // Check if the user role is not in the allowed roles
       if (!user) {
         set.status = 401;
@@ -24,13 +28,3 @@ export const authorizeRole = (...allowedRoles: UserRole[]) =>
         return { error: "Forbidden: Insufficient permissions" };
       }
     });
-
-// async ({ set, cookie: { access_token }, jwt }: Context & JWTContext) => {
-//   return async ({ user, set }: { user: UserType; set: any }) => {
-//     // Check if the user role is not Admin or Manager
-//     if (!allowedRoles.includes(user.user_role)) {
-//       set.status = 403;
-//       return { error: "Forbidden: Insufficient permissions" };
-//     }
-//   };
-// };

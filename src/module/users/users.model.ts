@@ -14,6 +14,26 @@ export const userCookie = t.Object({
 
 export type UserCookieType = typeof userCookie.static;
 
+// ----------------------------- Body Model for LOGIN ROUTE 💪 -----------------------------
+const userLoginBodySchema = createInsertSchema(usersTable.users, {
+  user_username: (schema) =>
+    t.String({ ...schema, minLength: 1, maxLength: 50 }),
+  user_password: (schema) =>
+    t.String({ ...schema, minLength: 6, maxLength: 50 }),
+});
+
+export const LoginUserBodySchema = t.Pick(userLoginBodySchema, [
+  "user_username",
+  "user_password",
+]);
+
+export const userLoginBody = t.Object({
+  user_username: t.String(),
+  user_password: t.String(),
+});
+
+export type LoginUserBodyType = typeof LoginUserBodySchema.static;
+
 // ----------------------------- Body Model for SIGNUP ROUTE 💪  -----------------------------
 const userSignupBodySchema = createInsertSchema(usersTable.users, {
   user_name: (schema) => t.String({ ...schema, minLength: 1, maxLength: 50 }),
@@ -41,26 +61,6 @@ export const SignupUserBodySchema = t.Pick(userSignupBodySchema, [
 ]);
 
 export type SignupUserBodyType = typeof SignupUserBodySchema.static;
-
-// ----------------------------- Body Model for LOGIN ROUTE 💪 -----------------------------
-const userLoginBodySchema = createInsertSchema(usersTable.users, {
-  user_username: (schema) =>
-    t.String({ ...schema, minLength: 1, maxLength: 50 }),
-  user_password: (schema) =>
-    t.String({ ...schema, minLength: 6, maxLength: 50 }),
-});
-
-export const LoginUserBodySchema = t.Pick(userLoginBodySchema, [
-  "user_username",
-  "user_password",
-]);
-
-export const userLoginBody = t.Object({
-  user_username: t.String(),
-  user_password: t.String(),
-});
-
-export type LoginUserBodyType = typeof LoginUserBodySchema.static;
 
 // ----------------------------- Body Model for UPDATE ROUTE 💪 -----------------------------
 const userUpdateBodySchema = createInsertSchema(usersTable.users, {
@@ -90,3 +90,14 @@ export const UpdateUserBodySchema = t.Partial(
 );
 
 export type UpdateUserBodyType = typeof UpdateUserBodySchema.static;
+
+// ----------------------------- Body Model for UPDATE ROUTE 💪  -----------------------------
+export const userSuspendBodySchema = createInsertSchema(usersTable.users, {
+  user_active: (schema) => t.Boolean({ ...schema, default: true }),
+});
+
+export const suspendUserBodySchema = t.Pick(userSuspendBodySchema, [
+  "user_active",
+]);
+
+export type suspendUserBodyType = typeof suspendUserBodySchema.static;

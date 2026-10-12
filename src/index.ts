@@ -3,6 +3,7 @@ import { rateLimit } from "elysia-rate-limit";
 import { cors } from "@elysiajs/cors";
 import { cookie } from "@elysiajs/cookie";
 import { usersRoute } from "./module/users/users.route";
+import { postsRoute } from "./module/posts/posts.route";
 
 const app = new Elysia()
 
@@ -63,6 +64,7 @@ const app = new Elysia()
   )
 
   .use(usersRoute)
+  .use(postsRoute)
 
   .get("/", () => "Welcome to Tamaka Backend API 🦊")
 
