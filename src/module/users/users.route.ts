@@ -60,56 +60,74 @@ export const usersRoute = new Elysia({ prefix: "/api/users" })
   // Middleware Plugin to authenticate user and check active status for suspended 🔐
   // Middleware Plugin to authorize user based on their role Admin 🔐
   .use(authGuard)
-  // .use(authorizeRole("Admin")) waiting to fix👷‍♂️🏗
-  // ----------------------------- GET ALL USERS ROUTE -----------------------------
-  /**
-   * @route /api/users
-   * @description Get all users
-   * @action admin
-   */
-  .get("/", getAllusers, {
-    cookie: userCookie,
-  })
 
-  // ----------------------------- GET ALL USERS ROUTE -----------------------------
-  /**
-   * @route /api/users/suspended
-   * @description Suspend a single user
-   * @action admin
-   */
-  .patch("/suspended/:id", suspendUserById, {
-    body: suspendUserBodySchema,
-  })
+  .group("/admin", (app) =>
+    app
+      .use(authGuard)
+      .use(authorizeRole("Admin")) //waiting to fix👷‍♂️🏗
+      // ----------------------------- GET ALL USERS ROUTE -----------------------------
+      /**
+       * @route /api/users
+       * @description Get all users
+       * @action admin
+       */
+      .get("/", getAllusers, {
+        cookie: userCookie,
+      })
 
-  // ----------------------------- DELETE USER ROUTE -----------------------------
-  /**
-   * @route /api/users/deleted/:id
-   * @description Delete a single user
-   * @action admin
-   */
-  .delete("/deleted/:id", deleteUser)
+      // ----------------------------- GET USER BY ID ROUTE -----------------------------
+      /**
+       * @route /api/users/:id
+       * @description Get a single user
+       * @action public + authentication
+       */
+      .get("/:id", getUserById, {
+        params: paramsUserId,
+      })
 
-  // Middleware Plugin to authorize user based on their role 🔐
-  // .use(authorizeRole("Manager", "User")) waiting to fix👷‍♂️🏗
+      // ----------------------------- GET ALL USERS ROUTE -----------------------------
+      /**
+       * @route /api/users/suspended
+       * @description Suspend a single user
+       * @action admin
+       */
+      .patch("/suspended/:id", suspendUserById, {
+        body: suspendUserBodySchema,
+      })
 
-  // ----------------------------- GET USER BY ID ROUTE -----------------------------
-  /**
-   * @route /api/users/:id
-   * @description Get a single user
-   * @action public + authentication
-   */
-  .get("/:id", getUserById, {
-    params: paramsUserId,
-  })
+      // ----------------------------- DELETE USER ROUTE -----------------------------
+      /**
+       * @route /api/users/deleted/:id
+       * @description Delete a single user
+       * @action admin
+       */
+      .delete("/deleted/:id", deleteUser),
+  )
 
-  // ----------------------------- UPDATE USER ROUTE -----------------------------
-  /**
-   * @api [PATCH] /api/users/update/:id
-   * @description Update a single user by id
-   * @action public + authentication
-   */
-  .patch("/update/:id", updateUser, {
-    params: paramsUserId,
-    cookie: userCookie,
-    body: UpdateUserBodySchema,
-  });
+  .group("/member", (app) =>
+    app
+      .use(authGuard)
+      // Middleware Plugin to authorize user based on their role 🔐
+      .use(authorizeRole("Manager", "User")) // waiting to fix👷‍♂️🏗
+      // ----------------------------- GET USER BY ID ROUTE -----------------------------
+      /**
+       * @route /api/users/:id
+       * @description Get a single user
+       * @action public + authentication
+       */
+      .get("/:id", getUserById, {
+        params: paramsUserId,
+      })
+
+      // ----------------------------- UPDATE USER ROUTE -----------------------------
+      /**
+       * @api [PATCH] /api/users/update/:id
+       * @description Update a single user by id
+       * @action public + authentication
+       */
+      .patch("/update/:id", updateUser, {
+        params: paramsUserId,
+        cookie: userCookie,
+        body: UpdateUserBodySchema,
+      }),
+  );
