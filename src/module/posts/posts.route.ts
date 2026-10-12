@@ -19,49 +19,14 @@ import {
 
 export const postsRoute = new Elysia({ prefix: "/api/posts" })
 
+  // ----------------------------- Public Routes -----------------------------
+
   // JWT Plugin for signing and verifying JWT tokens 🔑
-  .use(jwtPlugin)
-
   // Middleware Plugin to authenticate user and check active status for suspended 🔐
-  // Middleware Plugin to authorize user based on their role Admin 🔐
+  .use(jwtPlugin)
   .use(authGuard)
-  // .use(authorizeRole("Admin")) waiting to fix👷‍♂️🏗
 
-  // ----------------------------- DELETE POST BY ID ROUTE -----------------------------
-  /**
-   * @route /api/posts/:id
-   * @description Delete a single posts by id
-   * @action Admin
-   */
-  .delete("/:id", deletePostById)
-
-  // Middleware Plugin to authorize user based on their role 🔐
-  // .use(authorizeRole("Manager", "User")) waiting to fix👷‍♂️🏗
-
-  // ----------------------------- CREATE POST ROUTE -----------------------------
-  /**
-   * @route /api/posts/create
-   * @description Create a new post
-   * @action User, Manager
-   */
-  .post("/create", createPost, {
-    body: createPostBodySchema,
-  })
-
-  // ----------------------------- UPDATE POST ROUTE -----------------------------
-  /**
-   * @route /api/posts/:id
-   * @description Update a single existing post
-   * @action User, Manager
-   */
-  .patch("/update/:id", updatePost, {
-    body: updatePostBodySchema,
-  })
-
-  // Middleware Plugin to authorize user based on their role 🔐
-  // .use(authorizeRole("Admin", "Manager", "User")) waiting to fix👷‍♂️🏗
-
-  // ----------------------------- GET ALL POST ROUTE -----------------------------
+  // --- GET ALL POST ROUTE -----------------------------
   /**
    * @route /api/posts
    * @description Get all posts of a single user
@@ -69,7 +34,7 @@ export const postsRoute = new Elysia({ prefix: "/api/posts" })
    */
   .get("/", getAllPosts)
 
-  // ----------------------------- GET POST BY ID ROUTE -----------------------------
+  // --- GET POST BY ID ROUTE -----------------------------
   /**
    * @route /api/posts/:id
    * @description Get a single posts by id of a single user
@@ -77,12 +42,58 @@ export const postsRoute = new Elysia({ prefix: "/api/posts" })
    */
   .get("/:id", getPostById, { query: postGetAllBodySchema })
 
-  // ----------------------------- SUSPENDED POSTS BY ID ROUTE -----------------------------
+  // --- SUSPENDED POSTS BY ID ROUTE -----------------------------
   /**
    * @route /api/posts/suspended/:id
    * @description Suspend a single posts by id for soft delete
    * @action User, Manager
    */
+
   .patch("/suspended/:id", suspendPostById, {
     body: suspendPostBodySchema,
-  });
+  })
+
+  // ----------------------------- Admin Routes -----------------------------
+  .group("/admin", (app) =>
+    app
+      // Middleware Plugin to authenticate user and check active status for suspended 🔐
+      // Middleware Plugin to authorize user based on their role Admin 🔐
+      .use(authGuard)
+      .use(authorizeRole("Admin"))
+      // --- DELETE POST BY ID ROUTE -----------------------------
+      /**
+       * @route /api/posts/:id
+       * @description Delete a single posts by id
+       * @action Admin
+       */
+      .delete("/:id", deletePostById),
+  )
+
+  // ----------------------------- User Routes -----------------------------
+  .group("/member", (app) =>
+    app
+      // Middleware Plugin to authenticate user and check active status for suspended 🔐
+      // Middleware Plugin to authorize user based on their role 🔐
+      .use(authGuard)
+      .use(authorizeRole("Manager", "User"))
+
+      // --- CREATE POST ROUTE -----------------------------
+      /**
+       * @route /api/posts/create
+       * @description Create a new post
+       * @action User, Manager
+       */
+      .post("/create", createPost, {
+        body: createPostBodySchema,
+      })
+
+      // --- UPDATE POST ROUTE -----------------------------
+      /**
+       * @route /api/posts/:id
+       * @description Update a single existing post
+       * @action User, Manager
+       */
+      .patch("/update/:id", updatePost, {
+        body: updatePostBodySchema,
+      }),
+  );
