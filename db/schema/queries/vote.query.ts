@@ -17,22 +17,28 @@ export const getAllVotesByIdQuery = async (
 ) => {
   const [vote] = await db
     .select({
-      likeCount:
-        sql<number>`COUNT(*) FILTER(WHERE ${votes.vote_type} = 'like')`.mapWith(
-          Number,
-        ),
-      dislikeCount:
-        sql<number>`COUNT(*) FILTER(WHERE ${votes.vote_type} = 'dislike')`.mapWith(
-          Number,
-        ),
-      userVote: votesUser.vote_type,
+      // count all like in post
+      likeCount: sql<number>`
+        COUNT(*) FILTER (WHERE ${votes.vote_type} = 'like')
+      `.mapWith(Number),
+
+      // count all dislike in post
+      dislikeCount: sql<number>`
+        COUNT(*) FILTER (WHERE ${votes.vote_type} = 'dislike')
+      `.mapWith(Number),
+
+      // retrieve own vote type
+      userVote: sql<"like" | "dislike" | null>`
+        MAX(
+          CASE WHEN ${votes.user_id} = ${user_id}
+          THEN ${votes.vote_type}::text
+          ELSE NULL
+          END
+        )
+      `,
     })
     .from(votes)
-    .leftJoin(
-      votesUser,
-      and(eq(votesUser.post_id, post_id), eq(votes.user_id, user_id)),
-    )
-    .where(and(eq(votes.post_id, post_id)));
+    .where(eq(votes.post_id, post_id));
 
   return vote;
 };
