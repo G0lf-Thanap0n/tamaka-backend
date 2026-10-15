@@ -27,7 +27,7 @@ export const votesRoute = new Elysia({ prefix: "/api/votes" })
       // --- GET ALL VOTES BY POST ID ROUTE -----------------------------
       /**
        * @route /api/votes/member/:id
-       * @description Get all votes of a single post by id
+       * @description Get all votes of a single post by post id
        * @action User, Manager
        */
       .get("/:id", getAllVotesById)
@@ -35,7 +35,7 @@ export const votesRoute = new Elysia({ prefix: "/api/votes" })
       // --- CREATE VOTE BY ID ROUTE -----------------------------
       /**
        * @route /api/votes/member/create/:id
-       * @description Create a new vote of a single post by id
+       * @description Create a new vote of a single post by post id
        * @action User, Manager
        */
       .post("/create/:id", createVoteById, {
