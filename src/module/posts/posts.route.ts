@@ -62,11 +62,11 @@ export const postsRoute = new Elysia({ prefix: "/api/posts" })
       .use(authorizeRole("Admin"))
       // --- DELETE POST BY ID ROUTE -----------------------------
       /**
-       * @route /api/posts/:id
+       * @route /api/posts/admin/deleted/:id
        * @description Delete a single posts by id
        * @action Admin
        */
-      .delete("/:id", deletePostById),
+      .delete("deleted/:id", deletePostById),
   )
 
   // ----------------------------- User Routes -----------------------------
@@ -79,7 +79,7 @@ export const postsRoute = new Elysia({ prefix: "/api/posts" })
 
       // --- CREATE POST ROUTE -----------------------------
       /**
-       * @route /api/posts/create
+       * @route /api/posts/member/create
        * @description Create a new post
        * @action User, Manager
        */
@@ -89,7 +89,7 @@ export const postsRoute = new Elysia({ prefix: "/api/posts" })
 
       // --- UPDATE POST ROUTE -----------------------------
       /**
-       * @route /api/posts/:id
+       * @route /api/posts/member/update/:id
        * @description Update a single existing post
        * @action User, Manager
        */
