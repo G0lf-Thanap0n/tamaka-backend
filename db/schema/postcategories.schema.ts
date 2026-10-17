@@ -7,10 +7,10 @@ export const postCategories = pgTable(
   {
     post_id: uuid("post_id")
       .notNull()
-      .references(() => posts.post_id),
+      .references(() => posts.post_id, { onDelete: "cascade" }),
     category_id: uuid("category_id")
       .notNull()
-      .references(() => categories.category_id),
+      .references(() => categories.category_id, { onDelete: "cascade" }),
   },
   (table) => [
     primaryKey({

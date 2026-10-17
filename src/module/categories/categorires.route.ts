@@ -4,12 +4,18 @@ import { authGuard } from "../../../middleware/authuser";
 import { authorizeRole } from "../../../middleware/authrole";
 import {
   getAllCategories,
-  getCatagoryById,
+  getCategoryById,
   createCategory,
   updateCategoryById,
   suspendCategoryById,
   deleteCategoryById,
 } from "./categories.controller";
+import {
+  paramsCategoryId,
+  createCategoryBodySchema,
+  updateCategoryBodySchema,
+  suspendCategoryBodySchema,
+} from "./categories.model";
 
 export const categoriesRoute = new Elysia({ prefix: "/api/categories" })
 
@@ -24,7 +30,7 @@ export const categoriesRoute = new Elysia({ prefix: "/api/categories" })
   /**
    * @route /api/categories
    * @description Get all categories
-   * @action Public
+   * @action Public + authentication
    */
   .get("/", getAllCategories)
 
@@ -32,9 +38,9 @@ export const categoriesRoute = new Elysia({ prefix: "/api/categories" })
   /**
    * @route /api/categories/:id
    * @description Get a single categories by id
-   * @action Public
+   * @action Public + authentication
    */
-  .get("/:id", getCatagoryById)
+  .get("/:id", getCategoryById)
 
   // ----------------------------- Admin Routes -----------------------------
   .group("/admin", (app) =>
@@ -51,7 +57,7 @@ export const categoriesRoute = new Elysia({ prefix: "/api/categories" })
        * @description Delete a single categories by id
        * @action admin
        */
-      .delete("deleted/:id", deleteCategoryById),
+      .delete("deleted/:id", deleteCategoryById, { params: paramsCategoryId }),
   )
 
   // ----------------------------- User Routes -----------------------------
@@ -68,7 +74,7 @@ export const categoriesRoute = new Elysia({ prefix: "/api/categories" })
        * @description Create a new categories
        * @action User, Manager
        */
-      .post("/create", createCategory)
+      .post("/create", createCategory, { body: createCategoryBodySchema })
 
       // ---- UPDATE CATEGORIES ROUTE -----------------------------
       /**
@@ -76,7 +82,10 @@ export const categoriesRoute = new Elysia({ prefix: "/api/categories" })
        * @description Update a single existing categories
        * @action User, Manager
        */
-      .patch("update/:id", updateCategoryById)
+      .patch("update/:id", updateCategoryById, {
+        params: paramsCategoryId,
+        body: updateCategoryBodySchema,
+      })
 
       // ---- SUSPEND CATEGORIES BY ID ROUTE -----------------------------
       /**
@@ -84,5 +93,8 @@ export const categoriesRoute = new Elysia({ prefix: "/api/categories" })
        * @description Soft delete a single categories by id
        * @action User, Manager
        */
-      .patch("suspend/:id", suspendCategoryById),
+      .patch("suspend/:id", suspendCategoryById, {
+        params: paramsCategoryId,
+        body: suspendCategoryBodySchema,
+      }),
   );
