@@ -30,6 +30,7 @@ export const postGetAllBodySchema = t.Object({
   ),
 });
 
+export type postGetAllBodyType = typeof postGetAllBodySchema.static;
 // ----------------------------- Body Model for CREATE POST ROUTE 💪  -----------------------------
 const postCreateBodySchema = createInsertSchema(postsTable.posts, {
   post_title: (schema) => t.String({ ...schema, minLength: 1, maxLength: 200 }),
@@ -58,7 +59,7 @@ export const updatePostBodySchema = t.Pick(postUpdateBodySchema, [
 
 export type updatePostBodyType = typeof updatePostBodySchema.static;
 
-// ----------------------------- Body Model for UPDATE ROUTE 💪  -----------------------------
+// ----------------------------- Body Model for SUSPEND POSTS ROUTE 💪  -----------------------------
 export const postSuspendBodySchema = createInsertSchema(postsTable.posts, {
   post_active: (schema) => t.Boolean({ ...schema, default: true }),
 });
