@@ -1,11 +1,9 @@
 import { Context } from "elysia";
 import {
-  findPostById,
-  createPostQuery,
-  updatePostQuery,
-} from "../../../db/schema/queries/posts.query";
-import {
   getAllPostsService,
+  getPostByIdService,
+  createPostService,
+  updatePostService,
   suspendPostService,
   deletePostService,
 } from "./posts.service";
@@ -108,8 +106,9 @@ export const getAllPosts = async ({ query, set }: Context) => {
  */
 export const getPostById = async ({ set, params }: Context) => {
   try {
+    // validate params by validation params model in route
     const { id: post_id } = params;
-    const post = await findPostById(post_id);
+    const post = await getPostByIdService(post_id);
 
     if (!post) {
       set.status = 404;
@@ -138,26 +137,30 @@ export const createPost = async ({
   set,
 }: AuthContext & { body: createPostBodyType }) => {
   try {
-    // check body
-    if (!body) {
-      throw new Error("No body provided");
-    }
-    const post = await createPostQuery({
+    // validate body by validation body model in route
+
+    const post = await createPostService({
       user_id: user.user_id,
       post_title: body.post_title,
       post_description: body.post_description,
     });
+
+    if (!post) {
+      set.status = 400;
+      return { error: "post creation failed" };
+    }
+
     set.status = 201;
     return { success: true, message: "post created successfully", data: post };
   } catch (err) {
     console.error("Error during create post:", err);
+
     set.status = 500;
     return { error: "internal server error" };
   }
 };
 
 // ----------------------------- UPDATE POST ROUTE -----------------------------
-
 /**
  * @route [PATCH] /api/posts/:id
  * @description Update a single existing post
@@ -169,17 +172,21 @@ export const updatePost = async ({
   body,
 }: AuthContext & { body: updatePostBodyType }) => {
   try {
+    // validate params by validation params model in route
     const { id: post_id } = params;
+
+    // validate body by validation body model in route
     const { post_title, post_description } = body;
 
-    if (!body) {
-      throw new Error("No body provided");
-    }
-
-    const post = await updatePostQuery(post_id, {
+    const post = await updatePostService(post_id, {
       post_title,
       post_description,
     });
+
+    if (!post) {
+      set.status = 404;
+      return { error: "Post not found" };
+    }
 
     set.status = 200;
     return {
@@ -207,7 +214,10 @@ export const suspendPostById = async ({
   body,
 }: AuthContext & { body: suspendPostBodyType }) => {
   try {
+    // validate params by validation params model in route
     const { id: post_id } = params;
+
+    // validate body by validation body model in route
     const { post_active } = body;
 
     const result = await suspendPostService(post_id, post_active);
@@ -220,7 +230,9 @@ export const suspendPostById = async ({
     set.status = 200;
     return {
       success: true,
-      message: "Post suspended successfully",
+      message: result
+        ? "Post suspended successfully"
+        : "Post activated successfully",
       data: result,
     };
   } catch (err) {
@@ -239,6 +251,7 @@ export const suspendPostById = async ({
  */
 export const deletePostById = async ({ set, params }: Context) => {
   try {
+    // validate params by validation params model in route
     const { id: post_id } = params;
     const deletedPost = await deletePostService(post_id);
 

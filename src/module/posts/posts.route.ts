@@ -11,6 +11,7 @@ import {
   updatePost,
 } from "./posts.controller";
 import {
+  paramsPostId,
   postGetAllBodySchema,
   createPostBodySchema,
   updatePostBodySchema,
@@ -40,7 +41,10 @@ export const postsRoute = new Elysia({ prefix: "/api/posts" })
    * @description Get a single posts by id of a single user
    * @action Public + authentication
    */
-  .get("/:id", getPostById, { query: postGetAllBodySchema })
+  .get("/:id", getPostById, {
+    params: paramsPostId,
+    query: postGetAllBodySchema,
+  })
 
   // --- SUSPENDED POSTS BY ID ROUTE -----------------------------
   /**
@@ -50,6 +54,7 @@ export const postsRoute = new Elysia({ prefix: "/api/posts" })
    */
 
   .patch("/suspended/:id", suspendPostById, {
+    params: paramsPostId,
     body: suspendPostBodySchema,
   })
 
@@ -66,7 +71,9 @@ export const postsRoute = new Elysia({ prefix: "/api/posts" })
        * @description Delete a single posts by id
        * @action Admin
        */
-      .delete("deleted/:id", deletePostById),
+      .delete("deleted/:id", deletePostById, {
+        params: paramsPostId,
+      }),
   )
 
   // ----------------------------- User Routes -----------------------------
@@ -94,6 +101,7 @@ export const postsRoute = new Elysia({ prefix: "/api/posts" })
        * @action User, Manager
        */
       .patch("/update/:id", updatePost, {
+        params: paramsPostId,
         body: updatePostBodySchema,
       }),
   );

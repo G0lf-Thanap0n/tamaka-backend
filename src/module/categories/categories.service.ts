@@ -52,7 +52,7 @@ const isCategoryNameConflict = (err: unknown): boolean => {
   return false;
 };
 
-// --- createCategoryService service ----------------
+// --- getAllCategoriesService service ----------------
 export const getAllCategoriesService = async (
   cursor?: {
     created_at: Date;
