@@ -7,7 +7,7 @@ import {
   createVoteById,
   deleteVoteById,
 } from "./votes.controller";
-import { createVoteBodySchema } from "./vote.model";
+import { paramsPostId, createVoteBodySchema } from "./vote.model";
 
 export const votesRoute = new Elysia({ prefix: "/api/votes" })
 
@@ -30,7 +30,7 @@ export const votesRoute = new Elysia({ prefix: "/api/votes" })
        * @description Get all votes of a single post by post id
        * @action User, Manager
        */
-      .get("/:id", getAllVotesById)
+      .get("/:id", getAllVotesById, { params: paramsPostId })
 
       // --- CREATE VOTE BY ID ROUTE -----------------------------
       /**
@@ -39,6 +39,7 @@ export const votesRoute = new Elysia({ prefix: "/api/votes" })
        * @action User, Manager
        */
       .post("/create/:id", createVoteById, {
+        params: paramsPostId,
         body: createVoteBodySchema,
       })
 
@@ -48,5 +49,5 @@ export const votesRoute = new Elysia({ prefix: "/api/votes" })
        * @description Delete a votes of a single post by id
        * @action User, Manager
        */
-      .delete("/deleted/:id", deleteVoteById),
+      .delete("/deleted/:id", deleteVoteById, { params: paramsPostId }),
   );

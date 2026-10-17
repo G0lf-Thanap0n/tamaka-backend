@@ -15,6 +15,7 @@ import { createVoteBodyType } from "./vote.model";
 
 export const getAllVotesById = async ({ params, user, set }: AuthContext) => {
   try {
+    // validate params by validation params model in route
     const { id: post_id } = params;
     const result = await getAllVotesByIdService(user.user_id, post_id);
 
@@ -51,7 +52,10 @@ export const createVoteById = async ({
   set,
 }: AuthContext & { body: createVoteBodyType }) => {
   try {
+    // validate params by validation params model in route
     const { id: post_id } = params;
+
+    // validate body by validation body model in route
     const { vote_type } = body;
 
     const result = await createVoteByIdService(
@@ -87,6 +91,7 @@ export const createVoteById = async ({
  */
 export const deleteVoteById = async ({ params, user, set }: AuthContext) => {
   try {
+    // validate params by validation params model in route
     const { id: post_id } = params;
     const deletedVote = await deleteVoteByIdService(user.user_id, post_id);
 

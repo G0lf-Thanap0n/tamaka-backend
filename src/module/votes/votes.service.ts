@@ -4,6 +4,7 @@ import {
   deleteVoteByIdQuery,
 } from "../../../db/schema/queries/vote.query";
 
+// --- getAllVotesByIdService service ----------------
 export const getAllVotesByIdService = async (
   user_id: string,
   post_id: string,
@@ -11,6 +12,7 @@ export const getAllVotesByIdService = async (
   return await getAllVotesByIdQuery(user_id, post_id);
 };
 
+// --- createVoteByIdService service ----------------
 export const createVoteByIdService = async (
   user_id: string,
   post_id: string,
@@ -19,6 +21,7 @@ export const createVoteByIdService = async (
   return await createVoteByIdQuery(user_id, post_id, vote_type);
 };
 
+// --- deleteVoteByIdService service ----------------
 export const deleteVoteByIdService = async (
   user_id: string,
   post_id: string,

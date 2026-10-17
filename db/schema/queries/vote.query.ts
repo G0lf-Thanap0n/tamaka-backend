@@ -1,5 +1,5 @@
 import { db } from "../../index";
-import { votes, votesUser } from "../../schema/votes.schema";
+import { votes } from "../../schema/votes.schema";
 import { and, InferInsertModel } from "drizzle-orm";
 import { eq, sql } from "drizzle-orm";
 
