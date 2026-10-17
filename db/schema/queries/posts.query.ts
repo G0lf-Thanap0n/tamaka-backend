@@ -1,6 +1,8 @@
 import { db } from "../../index";
 import { posts } from "../../schema/posts.schema";
-import { and, desc, eq, lt, or, InferInsertModel } from "drizzle-orm";
+import { postCategories } from "../../schema/postcategories.schema";
+import { categories } from "../../schema/categories.schema";
+import { and, desc, eq, inArray, lt, or, InferInsertModel } from "drizzle-orm";
 
 export type NewPost = InferInsertModel<typeof posts>;
 
@@ -10,7 +12,7 @@ export type NewPost = InferInsertModel<typeof posts>;
  * @service getAllUsersService
  * @description get all posts data ascending by created_at and post_id for cursor-based pagination
  */
-export const getAllPosts = async (
+export const getAllPostsQuery = async (
   cursor?: {
     created_at: Date;
     post_id: string;
@@ -57,9 +59,9 @@ export const getAllPosts = async (
 // ---------------- findPostById query ----------------
 /**
  * @controller findPostById
- * @description find post data by id
+ * @description find post data by post id
  */
-export const findPostById = async (post_id: string) => {
+export const findPostByIdQuery = async (post_id: string) => {
   const [post] = await db
     .select()
     .from(posts)
@@ -84,7 +86,7 @@ export const createPostQuery = async (data: NewPost) => {
 // ---------------- updatePost query ----------------
 /**
  * @controller updatePost
- * @description update a single post data by id
+ * @description update a single post data by post id
  */
 export const updatePostQuery = async (
   post_id: string,
@@ -108,9 +110,9 @@ export const updatePostQuery = async (
 /**
  * @controller suspendPostById
  * @service suspendPostService
- * @description suspend post by id
+ * @description suspend post by post id
  */
-export const suspendPostById = async (
+export const suspendPostByIdQuery = async (
   post_id: string,
   post_active: boolean,
 ) => {
@@ -132,13 +134,30 @@ export const suspendPostById = async (
 /**
  * @controller deletePostById
  * @service deletePostService
- * @description delete post data by id
+ * @description delete post data and related categories by post id
  */
-export const deletePostById = async (post_id: string) => {
-  const [post] = await db
-    .delete(posts)
-    .where(eq(posts.post_id, post_id))
-    .returning();
+export const deletePostByIdQuery = async (post_id: string) => {
+  return await db.transaction(async (tx) => {
+    const linkedCategories = await tx
+      .select({ category_id: postCategories.category_id })
+      .from(postCategories)
+      .where(eq(postCategories.post_id, post_id));
 
-  return post;
+    const [deletedPost] = await tx
+      .delete(posts)
+      .where(eq(posts.post_id, post_id))
+      .returning();
+
+    if (!deletedPost) return null;
+
+    const categoryIds = linkedCategories.map((c) => c.category_id);
+
+    if (categoryIds.length > 0) {
+      await tx
+        .delete(categories)
+        .where(inArray(categories.category_id, categoryIds));
+
+      return deletedPost;
+    }
+  });
 };

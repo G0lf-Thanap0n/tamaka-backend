@@ -2,7 +2,7 @@ import { t } from "elysia";
 import { createInsertSchema } from "drizzle-typebox";
 import { postsTable } from "../../../db/schema/posts.schema";
 
-// ----------------------------- Params Model for UPDATE ROUTE 🕒 -----------------------------
+// ----------------------------- Params User ID Model for Dynamic Route 🕒 -----------------------------
 export const paramsUserId = t.Object({ id: t.String() });
 
 export type ParamsUserIdType = typeof paramsUserId.static;
@@ -13,6 +13,11 @@ export const userCookie = t.Object({
 });
 
 export type UserCookieType = typeof userCookie.static;
+
+// ----------------------------- Params Post ID Model for Dynamic Route 🕒 -----------------------------
+export const paramsPostId = t.Object({ id: t.String({ format: "uuid" }) });
+
+export type ParamsCategoryIdType = typeof paramsPostId.static;
 
 // ----------------------------- Body Model for GET ALL POSTS ROUTE 💪  -----------------------------
 export const postGetAllBodySchema = t.Object({
