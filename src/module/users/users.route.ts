@@ -26,9 +26,8 @@ export const usersRoute = new Elysia({ prefix: "/api/users" })
   // ----------------------------- Public Routes -----------------------------
 
   // JWT Plugin for signing and verifying JWT tokens 🔑
-  // Middleware Plugin to authenticate user and check active status for suspended 🔐
+
   .use(jwtPlugin)
-  .use(authGuard)
   // ----------------------------- SIGNUP ROUTE -----------------------------
   /**
    * @route /api/users/signup
@@ -49,6 +48,9 @@ export const usersRoute = new Elysia({ prefix: "/api/users" })
   .post("/login", loginUser, {
     body: LoginUserBodySchema,
   })
+
+  // Middleware Plugin to authenticate user and check active status for suspended 🔐
+  .use(authGuard)
 
   // ----------------------------- LOGOUT ROUTE -----------------------------
   /**

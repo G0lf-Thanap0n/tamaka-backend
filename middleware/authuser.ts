@@ -1,6 +1,6 @@
 import Elysia, { Context } from "elysia";
 import { jwtPlugin } from "../utils/jwtplugin";
-import { findUserById } from "../db/schema/queries/users.query";
+import { findUserByIdQuery } from "../db/schema/queries/users.query";
 
 // ----------------------------- AUTHENTICATE USER CONTROLLER -----------------------------
 /**
@@ -51,7 +51,7 @@ export const authGuard = new Elysia({
       throw new Error("Unauthorized: Invalid token or expired token");
     }
 
-    const user = await findUserById(payload.sub);
+    const user = await findUserByIdQuery(payload.sub);
 
     // check if the user exists and is active
     if (!user) {
