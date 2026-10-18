@@ -48,7 +48,7 @@ export const categoriesRoute = new Elysia({ prefix: "/api/categories" })
 
       // JWT Plugin for signing and verifying JWT tokens 🔑
       // Middleware Plugin to authenticate user and check active status for suspended 🔐
-      .use(authGuard)
+      // .use(authGuard)
       .use(authorizeRole("Admin"))
 
       // --- DELETE CATEGORIES BY ID ROUTE -----------------------------
@@ -65,7 +65,7 @@ export const categoriesRoute = new Elysia({ prefix: "/api/categories" })
     app
       // JWT Plugin for signing and verifying JWT tokens 🔑
       // Middleware Plugin to authenticate user and check active status for suspended 🔐
-      .use(authGuard)
+      // .use(authGuard)
       .use(authorizeRole("Manager", "User"))
 
       // --- CREATE CATEGORIES ROUTE -----------------------------

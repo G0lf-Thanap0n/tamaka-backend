@@ -33,12 +33,7 @@ export const getAllCategories = async ({ set, query }: AuthContext) => {
     }
 
     // transform cursor from query string to object
-    let cursor:
-      | {
-          created_at: Date;
-          category_id: string;
-        }
-      | undefined;
+    let cursor: { created_at: Date; category_id: string } | undefined;
 
     if (query.cursor) {
       let decodedCursor: unknown;
@@ -70,32 +65,35 @@ export const getAllCategories = async ({ set, query }: AuthContext) => {
         created_at: new Date(decodedCursor.created_at),
         category_id: decodedCursor.category_id,
       };
-
-      // get all categories
-      const result = await getAllCategoriesService(cursor, limit);
-
-      const nextCursor = result.nextCursor
-        ? btoa(
-            JSON.stringify({
-              created_at: result.nextCursor.created_at.toISOString(),
-              category_id: result.nextCursor.category_id,
-            }),
-          )
-        : null;
-
-      set.status = 200;
-      return {
-        success: true,
-        message: "Get all categories successfully",
-        data: result.data,
-        pagination: { limit, hasNextPage: result.hasNextPage, nextCursor },
-      };
     }
+
+    // get all categories
+    const result = await getAllCategoriesService(cursor, limit);
+
+    const nextCursor = result.nextCursor
+      ? btoa(
+          JSON.stringify({
+            created_at: result.nextCursor.created_at.toISOString(),
+            category_id: result.nextCursor.category_id,
+          }),
+        )
+      : null;
+
+    set.status = 200;
+    return {
+      success: true,
+      message: "Get all categories successfully",
+      data: result.data,
+      pagination: {
+        limit,
+        hasNextPage: result.hasNextPage,
+        nextCursor,
+      },
+    };
   } catch (err) {
     console.error("Error during get all categories:", err);
-
     set.status = 500;
-    return { error: "internal server error" };
+    return { error: "Internal server error" };
   }
 };
 
