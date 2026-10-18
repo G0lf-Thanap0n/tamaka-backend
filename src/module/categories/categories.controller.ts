@@ -3,6 +3,7 @@ import {
   CategoryAlreadyExistsError,
   CategoryNameConflictError,
   createCategoryService,
+  getAllCategoriesService,
   getCategoryByIdService,
   updateCategoryByIdService,
   suspendCategoryByIdService,
@@ -22,6 +23,74 @@ import {
  */
 export const getAllCategories = async ({ set, query }: AuthContext) => {
   try {
+    // default limit is 10
+    const limit = Number(query.limit ?? 10);
+
+    // check if limit is between 1 and 50
+    if (!Number.isInteger(limit) || limit < 1 || limit > 50) {
+      set.status = 400;
+      return { error: "Limit must be between 1 and 50" };
+    }
+
+    // transform cursor from query string to object
+    let cursor:
+      | {
+          created_at: Date;
+          category_id: string;
+        }
+      | undefined;
+
+    if (query.cursor) {
+      let decodedCursor: unknown;
+
+      try {
+        decodedCursor = JSON.parse(atob(query.cursor));
+      } catch {
+        set.status = 400;
+        return { error: "Invalid cursor format" };
+      }
+
+      if (
+        typeof decodedCursor !== "object" ||
+        decodedCursor === null ||
+        !("created_at" in decodedCursor) ||
+        !("category_id" in decodedCursor) ||
+        typeof decodedCursor.created_at !== "string" ||
+        typeof decodedCursor.category_id !== "string" ||
+        !Number.isFinite(Date.parse(decodedCursor.created_at)) ||
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+          decodedCursor.category_id,
+        )
+      ) {
+        set.status = 400;
+        return { error: "Invalid cursor values" };
+      }
+
+      cursor = {
+        created_at: new Date(decodedCursor.created_at),
+        category_id: decodedCursor.category_id,
+      };
+
+      // get all categories
+      const result = await getAllCategoriesService(cursor, limit);
+
+      const nextCursor = result.nextCursor
+        ? btoa(
+            JSON.stringify({
+              created_at: result.nextCursor.created_at.toISOString(),
+              category_id: result.nextCursor.category_id,
+            }),
+          )
+        : null;
+
+      set.status = 200;
+      return {
+        success: true,
+        message: "Get all categories successfully",
+        data: result.data,
+        pagination: { limit, hasNextPage: result.hasNextPage, nextCursor },
+      };
+    }
   } catch (err) {
     console.error("Error during get all categories:", err);
 
