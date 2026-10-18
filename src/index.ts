@@ -5,6 +5,7 @@ import { cookie } from "@elysiajs/cookie";
 import { usersRoute } from "./module/users/users.route";
 import { postsRoute } from "./module/posts/posts.route";
 import { votesRoute } from "./module/votes/votes.route";
+import { categoriesRoute } from "./module/categories/categorires.route";
 
 const app = new Elysia()
 
@@ -67,6 +68,7 @@ const app = new Elysia()
   .use(usersRoute)
   .use(postsRoute)
   .use(votesRoute)
+  .use(categoriesRoute)
 
   .get("/", () => "Welcome to Tamaka Backend API 🦊")
 

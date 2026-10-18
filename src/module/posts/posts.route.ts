@@ -11,6 +11,7 @@ import {
   updatePost,
 } from "./posts.controller";
 import {
+  paramsPostId,
   postGetAllBodySchema,
   createPostBodySchema,
   updatePostBodySchema,
@@ -40,7 +41,10 @@ export const postsRoute = new Elysia({ prefix: "/api/posts" })
    * @description Get a single posts by id of a single user
    * @action Public + authentication
    */
-  .get("/:id", getPostById, { query: postGetAllBodySchema })
+  .get("/:id", getPostById, {
+    params: paramsPostId,
+    query: postGetAllBodySchema,
+  })
 
   // --- SUSPENDED POSTS BY ID ROUTE -----------------------------
   /**
@@ -50,6 +54,7 @@ export const postsRoute = new Elysia({ prefix: "/api/posts" })
    */
 
   .patch("/suspended/:id", suspendPostById, {
+    params: paramsPostId,
     body: suspendPostBodySchema,
   })
 
@@ -62,11 +67,13 @@ export const postsRoute = new Elysia({ prefix: "/api/posts" })
       .use(authorizeRole("Admin"))
       // --- DELETE POST BY ID ROUTE -----------------------------
       /**
-       * @route /api/posts/admin/deleted/:id
+       * @route /api/posts/:id
        * @description Delete a single posts by id
        * @action Admin
        */
-      .delete("deleted/:id", deletePostById),
+      .delete("deleted/:id", deletePostById, {
+        params: paramsPostId,
+      }),
   )
 
   // ----------------------------- User Routes -----------------------------
@@ -79,7 +86,7 @@ export const postsRoute = new Elysia({ prefix: "/api/posts" })
 
       // --- CREATE POST ROUTE -----------------------------
       /**
-       * @route /api/posts/member/create
+       * @route /api/posts/create
        * @description Create a new post
        * @action User, Manager
        */
@@ -89,11 +96,12 @@ export const postsRoute = new Elysia({ prefix: "/api/posts" })
 
       // --- UPDATE POST ROUTE -----------------------------
       /**
-       * @route /api/posts/member/update/:id
+       * @route /api/posts/:id
        * @description Update a single existing post
        * @action User, Manager
        */
       .patch("/update/:id", updatePost, {
+        params: paramsPostId,
         body: updatePostBodySchema,
       }),
   );

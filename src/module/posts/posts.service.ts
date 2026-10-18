@@ -1,9 +1,16 @@
+import { NewPost } from "../../../db/schema/queries/posts.query";
 import {
-  getAllPosts,
-  suspendPostById,
-  deletePostById,
+  getAllPostsQuery,
+  findPostByIdQuery,
+  createPostQuery,
+  updatePostQuery,
+  suspendPostByIdQuery,
+  deletePostByIdQuery,
 } from "../../../db/schema/queries/posts.query";
 
+// ----------------------------- PostAlreadyExistsError -----------------------------
+
+// --- getAllPostsService service ----------------
 export const getAllPostsService = async (
   cursor?: {
     created_at: Date;
@@ -11,16 +18,36 @@ export const getAllPostsService = async (
   },
   limit = 10,
 ) => {
-  return await getAllPosts(cursor, limit);
+  return await getAllPostsQuery(cursor, limit);
 };
 
+// --- getPostByIdService service ----------------
+export const getPostByIdService = async (post_id: string) => {
+  return await findPostByIdQuery(post_id);
+};
+
+// --- createPostService service ----------------
+export const createPostService = async (data: NewPost) => {
+  return await createPostQuery(data);
+};
+
+// --- updatePostService service ----------------
+export const updatePostService = async (
+  post_id: string,
+  data: { post_title?: string; post_description?: string },
+) => {
+  return await updatePostQuery(post_id, data);
+};
+
+// --- suspendPostService service ----------------
 export const suspendPostService = async (
   post_id: string,
   post_active: boolean,
 ) => {
-  return await suspendPostById(post_id, post_active);
+  return await suspendPostByIdQuery(post_id, post_active);
 };
 
+// --- deletePostService service ----------------
 export const deletePostService = async (post_id: string) => {
-  return await deletePostById(post_id);
+  return await deletePostByIdQuery(post_id);
 };

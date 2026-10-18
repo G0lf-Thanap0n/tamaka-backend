@@ -2,7 +2,7 @@ import { t } from "elysia";
 import { createInsertSchema } from "drizzle-typebox";
 import { postsTable } from "../../../db/schema/posts.schema";
 
-// ----------------------------- Params Model for UPDATE ROUTE 🕒 -----------------------------
+// ----------------------------- Params User ID Model for Dynamic Route 🕒 -----------------------------
 export const paramsUserId = t.Object({ id: t.String() });
 
 export type ParamsUserIdType = typeof paramsUserId.static;
@@ -13,6 +13,11 @@ export const userCookie = t.Object({
 });
 
 export type UserCookieType = typeof userCookie.static;
+
+// ----------------------------- Params Post ID Model for Dynamic Route 🕒 -----------------------------
+export const paramsPostId = t.Object({ id: t.String({ format: "uuid" }) });
+
+export type ParamsCategoryIdType = typeof paramsPostId.static;
 
 // ----------------------------- Body Model for GET ALL POSTS ROUTE 💪  -----------------------------
 export const postGetAllBodySchema = t.Object({
@@ -30,6 +35,7 @@ export const postGetAllBodySchema = t.Object({
   ),
 });
 
+export type postGetAllBodyType = typeof postGetAllBodySchema.static;
 // ----------------------------- Body Model for CREATE POST ROUTE 💪  -----------------------------
 const postCreateBodySchema = createInsertSchema(postsTable.posts, {
   post_title: (schema) => t.String({ ...schema, minLength: 1, maxLength: 200 }),
@@ -58,7 +64,7 @@ export const updatePostBodySchema = t.Pick(postUpdateBodySchema, [
 
 export type updatePostBodyType = typeof updatePostBodySchema.static;
 
-// ----------------------------- Body Model for UPDATE ROUTE 💪  -----------------------------
+// ----------------------------- Body Model for SUSPEND POSTS ROUTE 💪  -----------------------------
 export const postSuspendBodySchema = createInsertSchema(postsTable.posts, {
   post_active: (schema) => t.Boolean({ ...schema, default: true }),
 });
