@@ -23,9 +23,12 @@ import { authorizeRole } from "../../../middleware/authrole";
 
 export const usersRoute = new Elysia({ prefix: "/api/users" })
 
-  // JWT Plugin for signing and verifying JWT tokens 🔑
-  .use(jwtPlugin)
+  // ----------------------------- Public Routes -----------------------------
 
+  // JWT Plugin for signing and verifying JWT tokens 🔑
+  // Middleware Plugin to authenticate user and check active status for suspended 🔐
+  .use(jwtPlugin)
+  .use(authGuard)
   // ----------------------------- SIGNUP ROUTE -----------------------------
   /**
    * @route /api/users/signup
@@ -57,59 +60,79 @@ export const usersRoute = new Elysia({ prefix: "/api/users" })
     cookie: userCookie,
   })
 
-  // Middleware Plugin to authenticate user and check active status for suspended 🔐
-  // Middleware Plugin to authorize user based on their role Admin 🔐
-  .use(authGuard)
-  // .use(authorizeRole("Admin")) waiting to fix👷‍♂️🏗
-  // ----------------------------- GET ALL USERS ROUTE -----------------------------
-  /**
-   * @route /api/users
-   * @description Get all users
-   * @action admin
-   */
-  .get("/", getAllusers, {
-    cookie: userCookie,
-  })
+  .group("/admin", (app) =>
+    app
+      // Middleware Plugin to authenticate user and check active status for suspended 🔐
+      // Middleware Plugin to authorize user based on their role Admin 🔐
+      // .use(authGuard)
+      .use(authorizeRole("Admin"))
 
-  // ----------------------------- GET ALL USERS ROUTE -----------------------------
-  /**
-   * @route /api/users/suspended
-   * @description Suspend a single user
-   * @action admin
-   */
-  .patch("/suspended/:id", suspendUserById, {
-    body: suspendUserBodySchema,
-  })
+      // --- GET ALL USERS ROUTE -----------------------------
+      /**
+       * @route /api/users/admin
+       * @description Get all users
+       * @action admin
+       */
+      .get("/", getAllusers, {
+        cookie: userCookie,
+      })
 
-  // ----------------------------- DELETE USER ROUTE -----------------------------
-  /**
-   * @route /api/users/deleted/:id
-   * @description Delete a single user
-   * @action admin
-   */
-  .delete("/deleted/:id", deleteUser)
+      // --- GET USER BY ID ROUTE -----------------------------
+      /**
+       * @route /api/users/admin/:id
+       * @description Get a single user
+       * @action public + authentication
+       */
+      .get("/:id", getUserById, {
+        params: paramsUserId,
+      })
 
-  // Middleware Plugin to authorize user based on their role 🔐
-  // .use(authorizeRole("Manager", "User")) waiting to fix👷‍♂️🏗
+      // --- GET ALL USERS ROUTE -----------------------------
+      /**
+       * @route /api/users/admin/suspended
+       * @description Suspend a single user
+       * @action admin
+       */
+      .patch("/suspended/:id", suspendUserById, {
+        params: paramsUserId,
+        body: suspendUserBodySchema,
+      })
 
-  // ----------------------------- GET USER BY ID ROUTE -----------------------------
-  /**
-   * @route /api/users/:id
-   * @description Get a single user
-   * @action public + authentication
-   */
-  .get("/:id", getUserById, {
-    params: paramsUserId,
-  })
+      // --- DELETE USER ROUTE -----------------------------
+      /**
+       * @route /api/users/admin/deleted/:id
+       * @description Delete a single user
+       * @action admin
+       */
+      .delete("/deleted/:id", deleteUser),
+  )
 
-  // ----------------------------- UPDATE USER ROUTE -----------------------------
-  /**
-   * @api [PATCH] /api/users/update/:id
-   * @description Update a single user by id
-   * @action public + authentication
-   */
-  .patch("/update/:id", updateUser, {
-    params: paramsUserId,
-    cookie: userCookie,
-    body: UpdateUserBodySchema,
-  });
+  .group("/member", (app) =>
+    app
+      // Middleware Plugin to authenticate user and check active status for suspended 🔐
+      // Middleware Plugin to authorize user based on their role Admin 🔐
+      // .use(authGuard)
+      .use(authorizeRole("Manager", "User"))
+
+      // --- GET USER BY ID ROUTE -----------------------------
+      /**
+       * @route /api/users/member/:id
+       * @description Get a single user
+       * @action public + authentication
+       */
+      .get("/:id", getUserById, {
+        params: paramsUserId,
+      })
+
+      // --- UPDATE USER ROUTE -----------------------------
+      /**
+       * @api [PATCH] /api/users/member/update/:id
+       * @description Update a single user by id
+       * @action public + authentication
+       */
+      .patch("/update/:id", updateUser, {
+        params: paramsUserId,
+        cookie: userCookie,
+        body: UpdateUserBodySchema,
+      }),
+  );

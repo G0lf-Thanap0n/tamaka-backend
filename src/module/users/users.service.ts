@@ -1,20 +1,24 @@
 import {
-  createUser,
-  findUserByUsername,
   NewUser,
-  deleteUser,
-  getAllUsers,
-  countUsers,
+  findUserByUsernameQuery,
+  createUserQuery,
+  findUserForLoginQuery,
+  getAllUsersQuery,
+  findUserByIdQuery,
+  updateUserQuery,
+  suspendUserQuery,
+  deleteUserQuery,
+  countUsersQuery,
 } from "../../../db/schema/queries/users.query";
 
-// ---------------- registerUser service ----------------
+// ---------------- registerUserSerivce service ----------------
 /**
  * @controller signupUser
  * @query findUserByUsername query
  * @description check if the user already exists by username
  */
-export const registerUser = async (data: NewUser) => {
-  const userExists = await findUserByUsername(data.user_username);
+export const registerUserSerivce = async (data: NewUser) => {
+  const userExists = await findUserByUsernameQuery(data.user_username);
 
   return userExists;
 };
@@ -22,12 +26,23 @@ export const registerUser = async (data: NewUser) => {
 // ---------------- signupUserService service ----------------
 /**
  * @controller signupUser
+ * @query createUserQuery
  * @description hash user password by bun.js
  */
 export const signupUserService = async (data: NewUser) => {
   const hashedPassword = await Bun.password.hash(data.user_password);
 
-  return createUser({ ...data, user_password: hashedPassword });
+  return createUserQuery({ ...data, user_password: hashedPassword });
+};
+
+// ---------------- findUserForLoginService service ----------------
+/**
+ * @controller signupUser
+ * @query findUserForLoginQuery
+ * @description find user by username for login
+ */
+export const findUserForLoginService = async (user_username: string) => {
+  return await findUserForLoginQuery(user_username);
 };
 
 // ---------------- getAllUsersService service ----------------
@@ -38,8 +53,8 @@ export const signupUserService = async (data: NewUser) => {
  */
 export const getAllUsersService = async (page: number, pageSize: number) => {
   const [usersData, total] = await Promise.all([
-    getAllUsers(page, pageSize),
-    countUsers(),
+    getAllUsersQuery(page, pageSize),
+    countUsersQuery(),
   ]);
 
   return {
@@ -53,6 +68,48 @@ export const getAllUsersService = async (page: number, pageSize: number) => {
   };
 };
 
+// ---------------- findUserByIdService service ----------------
+/**
+ * @controller findUserById
+ * @query findUserByIdQuery
+ * @description retrive a users data by id
+ */
+export const findUserByIdService = async (user_id: string) => {
+  return await findUserByIdQuery(user_id);
+};
+
+// ---------------- updateUserService service ----------------
+/**
+ * @controller updateUser
+ * @query updateUserQuery
+ * @description update user data by id
+ */
+export const updateUserService = async (
+  user_id: string,
+  data: {
+    user_name?: string;
+    user_surname?: string;
+    user_username?: string;
+    user_department?: "สำนักปลัด" | "สาธารณสุข" | "กองคลัง" | "งานป้องกันภัย";
+    user_image?: string | null;
+  },
+) => {
+  return await updateUserQuery(user_id, data);
+};
+
+// ---------------- suspendUserService service ----------------
+/**
+ * @controller suspendUserById
+ * @query suspendUserQuery
+ * @description suspend user by id
+ */
+export const suspendUserService = async (
+  user_id: string,
+  user_active: boolean,
+) => {
+  return await suspendUserQuery(user_id, user_active);
+};
+
 // ---------------- deleteUserService service ----------------
 /**
  * @controller deleteUser
@@ -60,5 +117,5 @@ export const getAllUsersService = async (page: number, pageSize: number) => {
  * @description delete user data by id
  */
 export const deleteUserService = async (user_id: string) => {
-  return await deleteUser(user_id);
+  return await deleteUserQuery(user_id);
 };

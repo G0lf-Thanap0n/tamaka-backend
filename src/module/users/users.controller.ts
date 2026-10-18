@@ -1,8 +1,12 @@
 import { Context } from "elysia";
 import {
   signupUserService,
+  findUserForLoginService,
+  findUserByIdService,
   getAllUsersService,
-  registerUser,
+  updateUserService,
+  registerUserSerivce,
+  suspendUserService,
   deleteUserService,
 } from "./users.service";
 import {
@@ -11,14 +15,9 @@ import {
   UpdateUserBodyType,
   suspendUserBodyType,
 } from "./users.model";
-import {
-  findUserForLogin,
-  updateUserStatus,
-  updateUserService,
-  findUserById,
-  suspendUserService,
-} from "../../../db/schema/queries/users.query";
+import { updateUserStatusQuery } from "../../../db/schema/queries/users.query";
 import { JWTContext } from "../../../utils/jwtplugin";
+import { AuthContext } from "../../../middleware/authuser";
 
 // ---------------- SIGNUP USER CONTROLLER ----------------
 /**
@@ -32,12 +31,8 @@ export const signupUser = async ({
   jwt,
 }: Context<{ body: SignupUserBodyType }> & JWTContext) => {
   try {
-    // validate the body
-    if (!body) {
-      throw new Error("No body provided");
-    }
-
-    const userExists = await registerUser(body);
+    // validate params by validation params model in route
+    const userExists = await registerUserSerivce(body);
 
     // check if the user already exists by username
     if (userExists) {
@@ -80,32 +75,6 @@ export const signupUser = async ({
   }
 };
 
-// ---------------- GET USER BY ID CONTROLLER ----------------
-/**
- * @api [GET] /api/users/:id
- * @description Get a single user
- * @action public
- */
-export const getUserById = async ({ set, params }: Context & JWTContext) => {
-  try {
-    const { id: user_id } = params;
-    const user = await findUserById(user_id);
-
-    if (!user) {
-      set.status = 404;
-      return { error: "User not found" };
-    }
-
-    set.status = 200;
-    return { success: true, message: "User found successfully", user };
-  } catch (err) {
-    console.error("Error during get user by id:", err);
-
-    set.status = 500;
-    return { error: "Internal server error" };
-  }
-};
-
 // ---------------- LOGIN USER CONTROLLER ----------------
 /**
  * @api [post] /api/users/login
@@ -119,16 +88,11 @@ export const loginUser = async ({
   jwt,
 }: Context<{ body: LoginUserBodyType }> & JWTContext) => {
   try {
-    // check body
-    if (!body) {
-      throw new Error("No body provided");
-    }
-
-    // destructure username and password from body
+    // validate body by validation body model in route
     const { user_username, user_password } = body;
 
     //  find user by username for login
-    const user = await findUserForLogin(user_username);
+    const user = await findUserForLoginService(user_username);
 
     if (!user) {
       set.status = 401;
@@ -178,7 +142,7 @@ export const loginUser = async ({
     });
 
     // set user status to true
-    updateUserStatus(user.user_id, true);
+    await updateUserStatusQuery(user.user_id, true);
 
     set.status = 200;
     return {
@@ -201,6 +165,60 @@ export const loginUser = async ({
   }
 };
 
+// ---------------- GET ALL USER CONTROLLER ----------------
+/**
+ * @api [GET] /api/users
+ * @description Get all users
+ * @action admin
+ */
+export const getAllusers = async ({ query, set }: AuthContext) => {
+  try {
+    const page = Number(query.page) || 1;
+    const pageSize = Number(query.pageSize) || 10;
+
+    const result = await getAllUsersService(page, pageSize);
+
+    set.status = 200;
+    return {
+      success: true,
+      message: "Get all users successfully",
+      ...result,
+    };
+  } catch (err) {
+    console.error("Error during get all users:", err);
+
+    set.status = 500;
+    return { error: "Internal server error" };
+  }
+};
+
+// ---------------- GET USER BY ID CONTROLLER ----------------
+/**
+ * @api [GET] /api/users/:id
+ * @description Get a single user
+ * @action public
+ */
+export const getUserById = async ({ set, params }: AuthContext) => {
+  try {
+    // validate params by validation params model in route
+    const { id: user_id } = params;
+    const user = await findUserByIdService(user_id);
+
+    if (!user) {
+      set.status = 404;
+      return { error: "User not found" };
+    }
+
+    set.status = 200;
+    return { success: true, message: "User found successfully", user };
+  } catch (err) {
+    console.error("Error during get user by id:", err);
+
+    set.status = 500;
+    return { error: "Internal server error" };
+  }
+};
+
 // ---------------- UPDATE USER CONTROLLER ----------------
 /**
  * @api [patch] /api/users/update/:id
@@ -211,12 +229,13 @@ export const updateUser = async ({
   params,
   body,
   set,
-  cookie: { access_token },
-  jwt,
-}: Context<{ body: UpdateUserBodyType }> & JWTContext) => {
+  user,
+}: AuthContext & { body: UpdateUserBodyType }) => {
   try {
+    // validate params by validation params model in route
     const { id: user_id } = params;
 
+    // validate body by validation body model in route
     const {
       user_name,
       user_surname,
@@ -225,29 +244,8 @@ export const updateUser = async ({
       user_image,
     } = body;
 
-    // check body
-    if (!body) {
-      return { status: "error", message: "No body provided" };
-    }
-
-    // get token from cookie
-    const token = access_token.value;
-
-    if (typeof token !== "string" || !token) {
-      set.status = 401;
-      return { error: "Unauthorized: No token provided" };
-    }
-
-    // verify token
-    const payload = await jwt.verify(token);
-
-    if (!payload) {
-      set.status = 401;
-      return { error: "Unauthorized: Invalid token or expired token" };
-    }
-
     // check user is owner of the profile or admin
-    if (user_id !== payload.sub && payload.role !== "Admin") {
+    if (user_id !== user.user_id && user.user_role !== "Admin") {
       set.status = 403;
       return { error: "Forbidden: You can only update your own profile" };
     }
@@ -292,20 +290,10 @@ export const updateUser = async ({
 export const logoutUser = async ({
   set,
   cookie: { access_token },
-  jwt,
-}: Context & JWTContext) => {
+  user,
+}: AuthContext) => {
   try {
-    //  get token from cookie
-    const token = String(access_token.value);
-
-    if (token) {
-      const payload = await jwt.verify(token);
-
-      if (payload) {
-        // set user status to false
-        await updateUserStatus(payload.sub, false);
-      }
-    }
+    await updateUserStatusQuery(user.user_id, false);
 
     // remove cookie
     access_token.remove();
@@ -314,33 +302,6 @@ export const logoutUser = async ({
     return { success: true, message: "Logout successful (Cookie removed!)" };
   } catch (err) {
     console.error("Error during logout:", err);
-
-    set.status = 500;
-    return { error: "Internal server error" };
-  }
-};
-
-// ---------------- GET ALL USER CONTROLLER ----------------
-/**
- * @api [GET] /api/users
- * @description Get all users
- * @action admin
- */
-export const getAllusers = async ({ query, set }: Context) => {
-  try {
-    const page = Number(query.page) || 1;
-    const pageSize = Number(query.pageSize) || 10;
-
-    const result = await getAllUsersService(page, pageSize);
-
-    set.status = 200;
-    return {
-      success: true,
-      message: "Get all users successfully",
-      ...result,
-    };
-  } catch (err) {
-    console.error("Error during get all users:", err);
 
     set.status = 500;
     return { error: "Internal server error" };
@@ -357,31 +318,17 @@ export const suspendUserById = async ({
   params,
   set,
   body,
-  cookie: { access_token },
-  jwt,
-}: Context<{ body: suspendUserBodyType }> & JWTContext) => {
+  user,
+}: AuthContext & { body: suspendUserBodyType }) => {
   try {
+    // validate params by validation params model in route
     const { id: user_id } = params;
+
+    // validate body by validation body model in route
     const { user_active } = body;
 
-    // get token from cookie
-    const token = access_token.value;
-
-    if (typeof token !== "string" || !token) {
-      set.status = 401;
-      return { error: "Unauthorized: No token provided" };
-    }
-
-    // verify token
-    const payload = await jwt.verify(token);
-
-    if (!payload) {
-      set.status = 401;
-      return { error: "Unauthorized: Invalid token or expired token" };
-    }
-
     // check user is owner of the profile or admin
-    if (user_id !== payload.sub && payload.role !== "Admin") {
+    if (user_id !== user.user_id && user.user_role !== "Admin") {
       set.status = 403;
       return { error: "Forbidden: You can only update your own profile" };
     }
@@ -415,7 +362,8 @@ export const suspendUserById = async ({
  * @description Delete a single user
  * @action public
  */
-export const deleteUser = async ({ set, params }: Context & JWTContext) => {
+export const deleteUser = async ({ set, params }: AuthContext) => {
+  // validate params by validation params model in route
   const { id: user_id } = params;
   try {
     const deletedUser = await deleteUserService(user_id);

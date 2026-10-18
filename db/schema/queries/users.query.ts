@@ -4,13 +4,13 @@ import { eq, asc, count, InferInsertModel } from "drizzle-orm";
 
 export type NewUser = InferInsertModel<typeof users>;
 
-// ---------------- findUserByUsername query ----------------
+// ---------------- findUserByUsernameQuery query ----------------
 /**
  * @controller signupUser
  * @service registerUser
  * @description check if the user already exists by username
  */
-export const findUserByUsername = async (user_username: string) => {
+export const findUserByUsernameQuery = async (user_username: string) => {
   const [user] = await db
     .select({ user_id: users.user_id })
     .from(users)
@@ -21,25 +21,25 @@ export const findUserByUsername = async (user_username: string) => {
   return !!user;
 };
 
-// ---------------- createUser query ----------------
+// ---------------- createUserQuery query ----------------
 /**
  * @controller signupUser
  * @service signupUserService
  * @description create a new user data and hash password
  */
-export const createUser = async (data: NewUser) => {
+export const createUserQuery = async (data: NewUser) => {
   const [user] = await db.insert(users).values(data).returning();
 
   return user;
 };
 
-// ---------------- getAllUsers query ----------------
+// ---------------- getAllUsersQuery query ----------------
 /**
  * @controller getAllusers
  * @service getAllUsersService
  * @description get all users data ascending by created_at and user_id for offset pagination
  */
-export const getAllUsers = async (page: number, pageSize: number) => {
+export const getAllUsersQuery = async (page: number, pageSize: number) => {
   const offset = (page - 1) * pageSize;
 
   const result = await db
@@ -63,13 +63,13 @@ export const getAllUsers = async (page: number, pageSize: number) => {
   return result;
 };
 
-// ---------------- countUsers query ----------------
+// ---------------- countUsersQuery query ----------------
 /**
  * @controller getAllusers
  * @service getAllUsersService
  * @description count all users data by user_id for pagination
  */
-export const countUsers = async () => {
+export const countUsersQuery = async () => {
   const [{ total }] = await db
     .select({ total: count(users.user_id) })
     .from(users);
@@ -77,27 +77,12 @@ export const countUsers = async () => {
   return total;
 };
 
-// ---------------- findUserById query ----------------
-/**
- * @controller getUserById
- * @description get user data by id
- */
-export const findUserById = async (user_id: string) => {
-  const [user] = await db
-    .select()
-    .from(users)
-    .where(eq(users.user_id, user_id))
-    .execute();
-
-  return user;
-};
-
-// ---------------- findUserForLogin query ----------------
+// ---------------- findUserForLoginQuery query ----------------
 /**
  * @controller loginUser
  * @description find user by username for login
  */
-export const findUserForLogin = async (user_username: string) => {
+export const findUserForLoginQuery = async (user_username: string) => {
   const [user] = await db
     .select({
       user_id: users.user_id,
@@ -114,12 +99,48 @@ export const findUserForLogin = async (user_username: string) => {
   return user;
 };
 
+// ---------------- updateUserStatusQuery query ----------------
+/**
+ * @controller logoutUser
+ * @description find user_id and update user status
+ */
+export const updateUserStatusQuery = async (
+  user_id: string,
+  user_status: boolean,
+) => {
+  const [user] = await db
+    .update(users)
+    .set({ user_status })
+    .where(eq(users.user_id, user_id))
+    .returning({
+      user_id: users.user_id,
+      user_username: users.user_status,
+    });
+
+  return user;
+};
+
+// ---------------- findUserById query ----------------
+/**
+ * @controller getUserById
+ * @description get user data by id
+ */
+export const findUserByIdQuery = async (user_id: string) => {
+  const [user] = await db
+    .select()
+    .from(users)
+    .where(eq(users.user_id, user_id))
+    .execute();
+
+  return user;
+};
+
 // ---------------- updateUserService query ----------------
 /**
  * @controller updateUser
  * @description update user data by id
  */
-export const updateUserService = async (
+export const updateUserQuery = async (
   user_id: string,
   data: {
     user_name?: string;
@@ -150,34 +171,13 @@ export const updateUserService = async (
   return updatedUser;
 };
 
-// ---------------- updateUserStatus query ----------------
-/**
- * @controller logoutUser
- * @description find user_id and update user status
- */
-export const updateUserStatus = async (
-  user_id: string,
-  user_status: boolean,
-) => {
-  const [user] = await db
-    .update(users)
-    .set({ user_status })
-    .where(eq(users.user_id, user_id))
-    .returning({
-      user_id: users.user_id,
-      user_username: users.user_status,
-    });
-
-  return user;
-};
-
 // ---------------- deleteUser query ----------------
 /**
  * @controller deleteUser
  * @service deleteUserService
  * @description delete user data by id
  */
-export const deleteUser = async (user_id: string) => {
+export const deleteUserQuery = async (user_id: string) => {
   const [deletedUser] = await db
     .delete(users)
     .where(eq(users.user_id, user_id))
@@ -208,7 +208,7 @@ export const getUserById = async (user_id: string) => {
  * @controller suspendUserById
  * @description suspend user by id
  */
-export const suspendUserService = async (
+export const suspendUserQuery = async (
   user_id: string,
   user_active: boolean,
 ) => {
