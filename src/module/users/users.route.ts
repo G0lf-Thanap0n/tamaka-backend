@@ -28,7 +28,7 @@ export const usersRoute = new Elysia({ prefix: "/api/users" })
   // JWT Plugin for signing and verifying JWT tokens 🔑
 
   .use(jwtPlugin)
-  // ----------------------------- SIGNUP ROUTE -----------------------------
+  // --- SIGNUP ROUTE -----------------------------
   /**
    * @route /api/users/signup
    * @description Create a new user account
@@ -38,7 +38,7 @@ export const usersRoute = new Elysia({ prefix: "/api/users" })
     body: SignupUserBodySchema,
   })
 
-  // ----------------------------- LOGIN ROUTE -----------------------------
+  // --- LOGIN ROUTE -----------------------------
   /**
    * @route /api/users/login
    * @description Login a user
@@ -52,7 +52,7 @@ export const usersRoute = new Elysia({ prefix: "/api/users" })
   // Middleware Plugin to authenticate user and check active status for suspended 🔐
   .use(authGuard)
 
-  // ----------------------------- LOGOUT ROUTE -----------------------------
+  // --- LOGOUT ROUTE -----------------------------
   /**
    * @route /api/users/logout
    * @description Logout a user
@@ -62,11 +62,10 @@ export const usersRoute = new Elysia({ prefix: "/api/users" })
     cookie: userCookie,
   })
 
+  // ----------------------------- Admin Routes -----------------------------
   .group("/admin", (app) =>
     app
-      // Middleware Plugin to authenticate user and check active status for suspended 🔐
       // Middleware Plugin to authorize user based on their role Admin 🔐
-      // .use(authGuard)
       .use(authorizeRole("Admin"))
 
       // --- GET ALL USERS ROUTE -----------------------------
@@ -109,6 +108,7 @@ export const usersRoute = new Elysia({ prefix: "/api/users" })
       .delete("/deleted/:id", deleteUser),
   )
 
+  // ----------------------------- User Routes -----------------------------
   .group("/member", (app) =>
     app
       // Middleware Plugin to authenticate user and check active status for suspended 🔐
