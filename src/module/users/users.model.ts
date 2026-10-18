@@ -3,7 +3,7 @@ import { createInsertSchema } from "drizzle-typebox";
 import { usersTable } from "../../../db/schema/users.schema";
 
 // ----------------------------- Params Model for UPDATE ROUTE 🕒 -----------------------------
-export const paramsUserId = t.Object({ id: t.String() });
+export const paramsUserId = t.Object({ id: t.String({ format: "uuid" }) });
 
 export type ParamsUserIdType = typeof paramsUserId.static;
 
