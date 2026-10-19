@@ -1,6 +1,9 @@
+CREATE TYPE "user_department" AS ENUM('สำนักปลัด', 'สาธารณสุข', 'กองคลัง', 'งานป้องกันภัย');--> statement-breakpoint
+CREATE TYPE "user_role" AS ENUM('User', 'Manager', 'Admin');--> statement-breakpoint
+CREATE TYPE "vote_type" AS ENUM('like', 'dislike');--> statement-breakpoint
 CREATE TABLE "categories" (
 	"category_id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-	"category_name" varchar(50) NOT NULL,
+	"category_name" varchar(50) NOT NULL CONSTRAINT "categories_category_name_unique" UNIQUE,
 	"category_active" boolean DEFAULT true NOT NULL,
 	"created_at" timestamp DEFAULT now() NOT NULL,
 	"updated_at" timestamp DEFAULT now() NOT NULL
@@ -8,6 +11,7 @@ CREATE TABLE "categories" (
 --> statement-breakpoint
 CREATE TABLE "comments" (
 	"comment_id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+	"post_id" uuid NOT NULL,
 	"user_id" uuid NOT NULL,
 	"comment_content" text NOT NULL,
 	"comment_active" boolean DEFAULT true NOT NULL,
@@ -52,12 +56,14 @@ CREATE TABLE "votes" (
 	"post_id" uuid NOT NULL,
 	"vote_type" "vote_type" NOT NULL,
 	"created_at" timestamp DEFAULT now() NOT NULL,
-	"updated_at" timestamp DEFAULT now() NOT NULL
+	"updated_at" timestamp DEFAULT now() NOT NULL,
+	CONSTRAINT "votes_user_id_post_id_unique" UNIQUE("user_id","post_id")
 );
 --> statement-breakpoint
-ALTER TABLE "comments" ADD CONSTRAINT "comments_user_id_votes_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "votes"("user_id");--> statement-breakpoint
-ALTER TABLE "post_categories" ADD CONSTRAINT "post_categories_post_id_posts_post_id_fkey" FOREIGN KEY ("post_id") REFERENCES "posts"("post_id");--> statement-breakpoint
-ALTER TABLE "post_categories" ADD CONSTRAINT "post_categories_category_id_categories_category_id_fkey" FOREIGN KEY ("category_id") REFERENCES "categories"("category_id");--> statement-breakpoint
+ALTER TABLE "comments" ADD CONSTRAINT "comments_post_id_posts_post_id_fkey" FOREIGN KEY ("post_id") REFERENCES "posts"("post_id") ON DELETE CASCADE;--> statement-breakpoint
+ALTER TABLE "comments" ADD CONSTRAINT "comments_user_id_user_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("user_id") ON DELETE CASCADE;--> statement-breakpoint
+ALTER TABLE "post_categories" ADD CONSTRAINT "post_categories_post_id_posts_post_id_fkey" FOREIGN KEY ("post_id") REFERENCES "posts"("post_id") ON DELETE CASCADE;--> statement-breakpoint
+ALTER TABLE "post_categories" ADD CONSTRAINT "post_categories_category_id_categories_category_id_fkey" FOREIGN KEY ("category_id") REFERENCES "categories"("category_id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "posts" ADD CONSTRAINT "posts_user_id_user_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("user_id");--> statement-breakpoint
-ALTER TABLE "votes" ADD CONSTRAINT "votes_user_id_posts_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "posts"("user_id");--> statement-breakpoint
+ALTER TABLE "votes" ADD CONSTRAINT "votes_user_id_user_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("user_id");--> statement-breakpoint
 ALTER TABLE "votes" ADD CONSTRAINT "votes_post_id_posts_post_id_fkey" FOREIGN KEY ("post_id") REFERENCES "posts"("post_id");
