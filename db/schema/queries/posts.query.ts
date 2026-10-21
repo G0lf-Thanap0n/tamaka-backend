@@ -137,27 +137,10 @@ export const suspendPostByIdQuery = async (
  * @description delete post data and related categories by post id
  */
 export const deletePostByIdQuery = async (post_id: string) => {
-  return await db.transaction(async (tx) => {
-    const linkedCategories = await tx
-      .select({ category_id: postCategories.category_id })
-      .from(postCategories)
-      .where(eq(postCategories.post_id, post_id));
+  const [deletedPost] = await db
+    .delete(posts)
+    .where(eq(posts.post_id, post_id))
+    .returning();
 
-    const [deletedPost] = await tx
-      .delete(posts)
-      .where(eq(posts.post_id, post_id))
-      .returning();
-
-    if (!deletedPost) return null;
-
-    const categoryIds = linkedCategories.map((c) => c.category_id);
-
-    if (categoryIds.length > 0) {
-      await tx
-        .delete(categories)
-        .where(inArray(categories.category_id, categoryIds));
-
-      return deletedPost;
-    }
-  });
+  return deletedPost || null;
 };

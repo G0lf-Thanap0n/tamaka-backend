@@ -1,11 +1,41 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "6ae227a8-95b3-4106-adbb-5f9f747d87ec",
+  "id": "e5bbad31-91d7-40d2-8a35-2a6e6a9f385c",
   "prevIds": [
     "00000000-0000-0000-0000-000000000000"
   ],
   "ddl": [
+    {
+      "values": [
+        "สำนักปลัด",
+        "สาธารณสุข",
+        "กองคลัง",
+        "งานป้องกันภัย"
+      ],
+      "name": "user_department",
+      "entityType": "enums",
+      "schema": "public"
+    },
+    {
+      "values": [
+        "User",
+        "Manager",
+        "Admin"
+      ],
+      "name": "user_role",
+      "entityType": "enums",
+      "schema": "public"
+    },
+    {
+      "values": [
+        "like",
+        "dislike"
+      ],
+      "name": "vote_type",
+      "entityType": "enums",
+      "schema": "public"
+    },
     {
       "isRlsEnabled": false,
       "name": "categories",
@@ -116,6 +146,19 @@
       "generated": null,
       "identity": null,
       "name": "comment_id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "comments"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "post_id",
       "entityType": "columns",
       "schema": "public",
       "table": "comments"
@@ -539,16 +582,33 @@
     {
       "nameExplicit": false,
       "columns": [
+        "post_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "posts",
+      "columnsTo": [
+        "post_id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "name": "comments_post_id_posts_post_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "comments"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
         "user_id"
       ],
       "schemaTo": "public",
-      "tableTo": "votes",
+      "tableTo": "user",
       "columnsTo": [
         "user_id"
       ],
       "onUpdate": "NO ACTION",
-      "onDelete": "NO ACTION",
-      "name": "comments_user_id_votes_user_id_fkey",
+      "onDelete": "CASCADE",
+      "name": "comments_user_id_user_user_id_fkey",
       "entityType": "fks",
       "schema": "public",
       "table": "comments"
@@ -564,7 +624,7 @@
         "post_id"
       ],
       "onUpdate": "NO ACTION",
-      "onDelete": "NO ACTION",
+      "onDelete": "CASCADE",
       "name": "post_categories_post_id_posts_post_id_fkey",
       "entityType": "fks",
       "schema": "public",
@@ -581,7 +641,7 @@
         "category_id"
       ],
       "onUpdate": "NO ACTION",
-      "onDelete": "NO ACTION",
+      "onDelete": "CASCADE",
       "name": "post_categories_category_id_categories_category_id_fkey",
       "entityType": "fks",
       "schema": "public",
@@ -610,13 +670,13 @@
         "user_id"
       ],
       "schemaTo": "public",
-      "tableTo": "posts",
+      "tableTo": "user",
       "columnsTo": [
         "user_id"
       ],
       "onUpdate": "NO ACTION",
       "onDelete": "NO ACTION",
-      "name": "votes_user_id_posts_user_id_fkey",
+      "name": "votes_user_id_user_user_id_fkey",
       "entityType": "fks",
       "schema": "public",
       "table": "votes"
@@ -698,6 +758,17 @@
       "schema": "public",
       "table": "votes",
       "entityType": "pks"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        "category_name"
+      ],
+      "nullsNotDistinct": false,
+      "name": "categories_category_name_unique",
+      "entityType": "uniques",
+      "schema": "public",
+      "table": "categories"
     },
     {
       "nameExplicit": false,
