@@ -10,6 +10,7 @@ import {
   deleteUserQuery,
   countUsersQuery,
 } from "../../../db/schema/queries/users.query";
+import { uploadImage, deleteOldImage } from "../../../utils/uploadimage";
 
 // ---------------- registerUserSerivce service ----------------
 /**
@@ -91,10 +92,34 @@ export const updateUserService = async (
     user_surname?: string;
     user_username?: string;
     user_department?: "สำนักปลัด" | "สาธารณสุข" | "กองคลัง" | "งานป้องกันภัย";
-    user_image?: string | null;
+    user_image?: File | string | null;
   },
 ) => {
-  return await updateUserQuery(user_id, data);
+  const currentUser = await findUserByIdQuery(user_id);
+  if (!currentUser) return null;
+
+  let imageUrl: string | null | undefined = undefined;
+
+  if (data.user_image instanceof File) {
+    if (currentUser.user_image) {
+      await deleteOldImage(currentUser.user_image);
+    }
+
+    imageUrl = await uploadImage(data.user_image);
+  } else if (data.user_image === null) {
+    if (currentUser.user_image) {
+      await deleteOldImage(currentUser.user_image);
+    }
+    imageUrl = null;
+  }
+
+  return await updateUserQuery(user_id, {
+    user_name: data.user_name,
+    user_surname: data.user_surname,
+    user_username: data.user_username,
+    user_department: data.user_department,
+    user_image: imageUrl,
+  });
 };
 
 // ---------------- suspendUserService service ----------------
