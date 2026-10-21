@@ -76,7 +76,13 @@ const userUpdateBodySchema = createInsertSchema(usersTable.users, {
       t.Literal("กองคลัง"),
       t.Literal("งานป้องกันภัย"),
     ]),
-  user_image: () => t.Nullable(t.String()),
+  user_image: () =>
+    t.Nullable(
+      t.File({
+        mimeTypes: ["image/jpeg", "image/png", "image/jpg"],
+        maxSize: 5 * 1024 * 1024,
+      }),
+    ),
 });
 
 export const UpdateUserBodySchema = t.Partial(
