@@ -1,14 +1,15 @@
 import { AuthContext } from "../../../middleware/authuser";
-import { 
-    createCommentService,
-    updateCommentService,
-    suspendCommentService,
-    deleteCommentService
+import {
+  getAllCommentsService,
+  createCommentService,
+  updateCommentService,
+  suspendCommentService,
+  deleteCommentService,
 } from "./comment.service";
-import { 
-    createCommentBodyType, 
-    updateCommentBodyType, 
-    suspendCommentBodyType 
+import {
+  createCommentBodyType,
+  updateCommentBodyType,
+  suspendCommentBodyType,
 } from "./comment.model";
 
 // ----------------------------- CREATE COMMENTS ROUTE -----------------------------
@@ -17,38 +18,41 @@ import {
  * @description Create a new comments
  * @action User, Manager
  */
-export const createComment = async ({ set, params, user, body}: AuthContext & { body: createCommentBodyType }) => {
+export const createComment = async ({
+  set,
+  params,
+  user,
+  body,
+}: AuthContext & { body: createCommentBodyType }) => {
+  try {
+    // validate body by validation body model in route
 
-    try {
+    // validate params by validation params model in route
 
-        // validate body by validation body model in route
+    const comment = await createCommentService({
+      user_id: user.user_id,
+      post_id: params.id,
+      comment_content: body.comment_content,
+    });
 
-        // validate params by validation params model in route
-
-        const comment = await createCommentService({
-            user_id: user.user_id,
-            post_id: params.id,
-            comment_content: body.comment_content,
-        });
-
-        if (!comment) {
-            set.status = 500;
-            return { error: "comment creation failed" };
-        }
-
-        set.status = 201;
-        return {
-            success: true,
-            message: "comment created successfully",
-            data: comment,
-        }
-    } catch (err) {
-        console.error("Error during create comment:", err);
-
-        set.status = 500;
-        return { error: "internal server error" };
+    if (!comment) {
+      set.status = 500;
+      return { error: "comment creation failed" };
     }
-}
+
+    set.status = 201;
+    return {
+      success: true,
+      message: "comment created successfully",
+      data: comment,
+    };
+  } catch (err) {
+    console.error("Error during create comment:", err);
+
+    set.status = 500;
+    return { error: "internal server error" };
+  }
+};
 
 // ----------------------------- GET ALL COMMENTS ROUTE (waiting to implement pagination)👷🏗️ -----------------------------
 /**
@@ -56,19 +60,81 @@ export const createComment = async ({ set, params, user, body}: AuthContext & { 
  * @description Get all comments
  * @action Public
  */
-export const getAllComments = async ({ set, }: AuthContext) => {
+export const getAllComments = async ({ set, query }: AuthContext) => {
+  try {
+    // default limit is 10
+    const limit = Number(query.limit ?? 10);
 
-    try {
-
-        
-
-    } catch (err) {
-        console.error("Error during get all comments:", err);
-
-        set.status = 500;
-        return { error: "internal server error" };
+    // check if limit is between 1 and 50
+    if (!Number.isInteger(limit) || limit < 1 || limit > 50) {
+      set.status = 400;
+      return { error: "Limit must be between 1 and 50" };
     }
-}
+
+    // transform cursor from query string to object
+    let cursor: { created_at: Date; comment_id: string } | undefined;
+
+    if (query.cursor) {
+      let decodedCursor: unknown;
+
+      try {
+        decodedCursor = JSON.parse(atob(query.cursor));
+      } catch {
+        set.status = 400;
+        return { error: "Invalid cursor format" };
+      }
+
+      if (
+        typeof decodedCursor !== "object" ||
+        decodedCursor === null ||
+        !("created_at" in decodedCursor) ||
+        !("comment_id" in decodedCursor) ||
+        typeof decodedCursor.created_at !== "string" ||
+        typeof decodedCursor.comment_id !== "string" ||
+        !Number.isFinite(Date.parse(decodedCursor.created_at)) ||
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+          decodedCursor.comment_id,
+        )
+      ) {
+        set.status = 400;
+        return { error: "Invalid cursor values" };
+      }
+
+      cursor = {
+        created_at: new Date(decodedCursor.created_at),
+        comment_id: decodedCursor.comment_id,
+      };
+    }
+
+    // get all comments
+    const result = await getAllCommentsService(cursor, limit);
+
+    const nextCursor = result.nextCursor
+      ? btoa(
+          JSON.stringify({
+            created_at: result.nextCursor.created_at.toISOString(),
+            comment_id: result.nextCursor.comment_id,
+          }),
+        )
+      : null;
+
+    set.status = 200;
+    return {
+      success: true,
+      message: "Get all comments successfully",
+      data: result.data,
+      pagination: {
+        limit,
+        hasNextPage: result.hasNextPage,
+        nextCursor,
+      },
+    };
+  } catch (err) {
+    console.error("Error during get all categories:", err);
+    set.status = 500;
+    return { error: "Internal server error" };
+  }
+};
 
 // ----------------------------- UPDATE COMMENTS ROUTE -----------------------------
 /**
@@ -76,38 +142,40 @@ export const getAllComments = async ({ set, }: AuthContext) => {
  * @description Update a single existing comments
  * @action User, Manager
  */
-export const updateComment = async ({ set, params, body }: AuthContext & { body: updateCommentBodyType }) => {
+export const updateComment = async ({
+  set,
+  params,
+  body,
+}: AuthContext & { body: updateCommentBodyType }) => {
+  try {
+    // validate params by validation params model in route
+    const { id: comment_id } = params;
 
-   try {
-        // validate params by validation params model in route
-        const { id: comment_id } = params;
+    // validate body by validation body model in route
+    const { comment_content } = body;
 
-        // validate body by validation body model in route
-        const { comment_content } = body;
+    const comment = await updateCommentService(comment_id, {
+      comment_content,
+    });
 
-        const comment = await updateCommentService(comment_id, {
-            comment_content,
-        });
-
-        if (!comment) {
-            set.status = 404;
-            return { error: "Comment not found" };
-        }
-
-        set.status = 200;
-        return {
-            success: true,
-            message: "Comment updated successfully",
-            data: comment,
-        }
-
-    } catch (err) {
-        console.error("Error during update comment by id:", err);
-
-        set.status = 500;
-        return { error: "internal server error" };
+    if (!comment) {
+      set.status = 404;
+      return { error: "Comment not found" };
     }
-}
+
+    set.status = 200;
+    return {
+      success: true,
+      message: "Comment updated successfully",
+      data: comment,
+    };
+  } catch (err) {
+    console.error("Error during update comment by id:", err);
+
+    set.status = 500;
+    return { error: "internal server error" };
+  }
+};
 
 // ----------------------------- SUSPEND COMMENTS BY ID ROUTE -----------------------------
 /**
@@ -115,37 +183,43 @@ export const updateComment = async ({ set, params, body }: AuthContext & { body:
  * @description Suspend a single comments by id
  * @action User, Manager
  */
-export const suspendComment = async ({set, params, user, body}: AuthContext & { body: suspendCommentBodyType }) => {
+export const suspendComment = async ({
+  set,
+  params,
+  user,
+  body,
+}: AuthContext & { body: suspendCommentBodyType }) => {
+  try {
+    // validate params by validation params model in route
+    const { id: comment_id } = params;
 
-    try {
+    // validate body by validation body model in route
+    const { comment_active } = body;
 
-        // validate params by validation params model in route
-        const { id: comment_id } = params;
+    const comment = await suspendCommentService(
+      comment_id,
+      user.user_id,
+      comment_active,
+    );
 
-        // validate body by validation body model in route
-        const { comment_active } = body;
-
-        const comment = await suspendCommentService(comment_id, user.user_id, comment_active);
-
-        if (!comment) {
-            set.status = 404;
-            return { error: "Comment not found" };
-        }
-
-        set.status = 200;
-        return {
-            success: true,
-            message: "Comment suspended successfully",
-            data: comment,
-        }
-
-    } catch (err) {
-        console.error("Error during suspend comment by id:", err);
-
-        set.status = 500;
-        return { error: "internal server error" };
+    if (!comment) {
+      set.status = 404;
+      return { error: "Comment not found" };
     }
-}
+
+    set.status = 200;
+    return {
+      success: true,
+      message: "Comment suspended successfully",
+      data: comment,
+    };
+  } catch (err) {
+    console.error("Error during suspend comment by id:", err);
+
+    set.status = 500;
+    return { error: "internal server error" };
+  }
+};
 
 // ----------------------------- DELETE COMMENTS BY ID ROUTE -----------------------------
 /**
@@ -153,30 +227,27 @@ export const suspendComment = async ({set, params, user, body}: AuthContext & { 
  * @description Delete a single comments by id
  * @action Admin
  */
-export const deleteComment = async ({set, params}: AuthContext) => {
+export const deleteComment = async ({ set, params }: AuthContext) => {
+  try {
+    // validate params by validation params model in route
+    const { id: comment_id } = params;
+    const deletedComment = await deleteCommentService(comment_id);
 
-    try {
-
-        // validate params by validation params model in route
-        const { id: comment_id } = params;
-        const deletedComment = await deleteCommentService(comment_id);
-
-        if (!deletedComment) {
-            set.status = 404;
-            return { error: "Comment not found" };
-        }
-
-        set.status = 200;
-        return {
-            success: true,
-            message: "Comment deleted successfully",
-            data: deletedComment,
-        }
-
-    } catch (err) {
-        console.error("Error during delete comment by id:", err);
-
-        set.status = 500;
-        return { error: "internal server error" };
+    if (!deletedComment) {
+      set.status = 404;
+      return { error: "Comment not found" };
     }
-}
+
+    set.status = 200;
+    return {
+      success: true,
+      message: "Comment deleted successfully",
+      data: deletedComment,
+    };
+  } catch (err) {
+    console.error("Error during delete comment by id:", err);
+
+    set.status = 500;
+    return { error: "internal server error" };
+  }
+};

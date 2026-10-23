@@ -6,6 +6,7 @@ import { usersRoute } from "./module/users/users.route";
 import { postsRoute } from "./module/posts/posts.route";
 import { votesRoute } from "./module/votes/votes.route";
 import { categoriesRoute } from "./module/categories/categorires.route";
+import { commentsRoute } from "./module/comment/comment.route";
 
 const app = new Elysia()
 
@@ -69,6 +70,7 @@ const app = new Elysia()
   .use(postsRoute)
   .use(votesRoute)
   .use(categoriesRoute)
+  .use(commentsRoute)
 
   .get("/", () => "Welcome to Tamaka Backend API 🦊")
 
