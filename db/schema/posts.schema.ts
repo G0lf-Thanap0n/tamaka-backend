@@ -12,7 +12,7 @@ export const posts = pgTable("posts", {
   post_id: uuid("post_id").primaryKey().defaultRandom(),
   user_id: uuid("user_id")
     .notNull()
-    .references(() => users.user_id),
+    .references(() => users.user_id, { onDelete: "cascade" }),
   post_title: varchar("post_title", { length: 200 }).notNull(),
   post_description: text("post_description").notNull(),
   post_active: boolean("post_active").default(true).notNull(),

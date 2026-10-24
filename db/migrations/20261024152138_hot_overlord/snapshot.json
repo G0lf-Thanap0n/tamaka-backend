@@ -1,7 +1,7 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "e5bbad31-91d7-40d2-8a35-2a6e6a9f385c",
+  "id": "d892ba95-f56c-423d-9498-a36de4523797",
   "prevIds": [
     "00000000-0000-0000-0000-000000000000"
   ],
@@ -769,6 +769,18 @@
       "entityType": "uniques",
       "schema": "public",
       "table": "categories"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        "user_id",
+        "post_id"
+      ],
+      "nullsNotDistinct": false,
+      "name": "votes_user_id_post_id_unique",
+      "entityType": "uniques",
+      "schema": "public",
+      "table": "votes"
     },
     {
       "nameExplicit": false,

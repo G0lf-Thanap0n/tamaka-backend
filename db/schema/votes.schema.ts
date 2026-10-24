@@ -11,10 +11,10 @@ export const votes = pgTable(
     vote_id: uuid("vote_id").primaryKey().defaultRandom(),
     user_id: uuid("user_id")
       .notNull()
-      .references(() => users.user_id),
+      .references(() => users.user_id, { onDelete: "cascade" }),
     post_id: uuid("post_id")
       .notNull()
-      .references(() => posts.post_id),
+      .references(() => posts.post_id, { onDelete: "cascade" }),
     vote_type: voteTypeEnum("vote_type").notNull(),
     created_at: timestamp("created_at").defaultNow().notNull(),
     updated_at: timestamp("updated_at").defaultNow().notNull(),

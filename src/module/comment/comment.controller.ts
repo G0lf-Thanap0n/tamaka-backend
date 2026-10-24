@@ -54,7 +54,7 @@ export const createComment = async ({
   }
 };
 
-// ----------------------------- GET ALL COMMENTS ROUTE (waiting to implement pagination)👷🏗️ -----------------------------
+// ----------------------------- GET ALL COMMENTS ROUTE (waiting to fix get comment in post )👷🏗️ -----------------------------
 /**
  * @route [GET] /api/comments
  * @description Get all comments
@@ -136,7 +136,7 @@ export const getAllComments = async ({ set, query }: AuthContext) => {
   }
 };
 
-// ----------------------------- UPDATE COMMENTS ROUTE -----------------------------
+// ----------------------------- UPDATE COMMENTS ROUTE (waiting to fix owner can update comment)👷🏗️ -----------------------------
 /**
  * @route [PATCH] /api/comments/update/:id
  * @description Update a single existing comments
