@@ -64,6 +64,6 @@ ALTER TABLE "comments" ADD CONSTRAINT "comments_post_id_posts_post_id_fkey" FORE
 ALTER TABLE "comments" ADD CONSTRAINT "comments_user_id_user_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("user_id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "post_categories" ADD CONSTRAINT "post_categories_post_id_posts_post_id_fkey" FOREIGN KEY ("post_id") REFERENCES "posts"("post_id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "post_categories" ADD CONSTRAINT "post_categories_category_id_categories_category_id_fkey" FOREIGN KEY ("category_id") REFERENCES "categories"("category_id") ON DELETE CASCADE;--> statement-breakpoint
-ALTER TABLE "posts" ADD CONSTRAINT "posts_user_id_user_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("user_id");--> statement-breakpoint
-ALTER TABLE "votes" ADD CONSTRAINT "votes_user_id_user_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("user_id");--> statement-breakpoint
-ALTER TABLE "votes" ADD CONSTRAINT "votes_post_id_posts_post_id_fkey" FOREIGN KEY ("post_id") REFERENCES "posts"("post_id");
+ALTER TABLE "posts" ADD CONSTRAINT "posts_user_id_user_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("user_id") ON DELETE CASCADE;--> statement-breakpoint
+ALTER TABLE "votes" ADD CONSTRAINT "votes_user_id_user_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("user_id") ON DELETE CASCADE;--> statement-breakpoint
+ALTER TABLE "votes" ADD CONSTRAINT "votes_post_id_posts_post_id_fkey" FOREIGN KEY ("post_id") REFERENCES "posts"("post_id") ON DELETE CASCADE;

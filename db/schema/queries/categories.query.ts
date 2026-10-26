@@ -8,7 +8,7 @@ export type NewCategory = InferInsertModel<typeof categories>;
 /**
  * @controller getAllCategories
  * @service getAllCategoriesService
- * @description get all categories data ascending by created_at and category_id for cursor-based pagination
+ * @description get all categories data expect suspended category data ascending by created_at and category_id for cursor-based pagination
  */
 export const getAllCategoriesQuery = async (
   cursor?: { created_at: Date; category_id: string },
@@ -32,6 +32,49 @@ export const getAllCategoriesQuery = async (
         ? and(eq(categories.category_active, true), cursorCondition)
         : eq(categories.category_active, true),
     )
+    .orderBy(desc(categories.created_at), desc(categories.category_id))
+    .limit(limit + 1);
+
+  const hasNextPage = rows.length > limit;
+  const data = hasNextPage ? rows.slice(0, limit) : rows;
+
+  return {
+    data,
+    hasNextPage,
+    nextCursor:
+      hasNextPage && data.length > 0
+        ? {
+            created_at: data[data.length - 1].created_at,
+            category_id: data[data.length - 1].category_id,
+          }
+        : null,
+  };
+};
+
+// ---------------- getAllCategoriesAdminQuery ----------------
+/**
+ * @controller getAllCategoriesAdmin
+ * @service getAllCategoriesAdminService
+ * @description get all categories data ascending by created_at and category_id for cursor-based pagination
+ */
+export const getAllCategoriesAdminQuery = async (
+  cursor?: { created_at: Date; category_id: string },
+  limit = 10,
+) => {
+  const cursorCondition = cursor
+    ? or(
+        lt(categories.created_at, cursor.created_at),
+        and(
+          eq(categories.created_at, cursor.created_at),
+          lt(categories.category_id, cursor.category_id),
+        ),
+      )
+    : undefined;
+
+  const rows = await db
+    .select()
+    .from(categories)
+    .where(cursorCondition)
     .orderBy(desc(categories.created_at), desc(categories.category_id))
     .limit(limit + 1);
 

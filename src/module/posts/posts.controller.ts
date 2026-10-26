@@ -2,6 +2,7 @@ import { Context } from "elysia";
 import {
   getAllPostsService,
   getPostByIdService,
+  getAllPostsAdminService,
   createPostService,
   updatePostService,
   suspendPostService,
@@ -98,6 +99,90 @@ export const getAllPosts = async ({ query, set }: Context) => {
   }
 };
 
+// ----------------------------- GET ALL POST ADMIN ROUTE -----------------------------
+/**
+ * @route [GET] /api/posts/admin
+ * @description Get all posts data except suspended post of a single user
+ * @action Admin
+ */
+export const getAllPostsAdmin = async ({ query, set }: Context) => {
+  try {
+    // default limit is 10
+    const limit = Number(query.limit ?? 10);
+
+    // check if limit is between 1 and 50
+    if (!Number.isInteger(limit) || limit < 1 || limit > 50) {
+      set.status = 400;
+      return { error: "Limit must be between 1 and 50" };
+    }
+
+    // transform cursor from query string to object
+    let cursor:
+      | {
+          created_at: Date;
+          post_id: string;
+        }
+      | undefined;
+
+    if (query.cursor) {
+      let decodedCursor: unknown;
+
+      try {
+        decodedCursor = JSON.parse(atob(query.cursor));
+      } catch {
+        set.status = 400;
+        return { error: "Invalid cursor format" };
+      }
+
+      if (
+        typeof decodedCursor !== "object" ||
+        decodedCursor === null ||
+        !("created_at" in decodedCursor) ||
+        !("post_id" in decodedCursor) ||
+        typeof decodedCursor.created_at !== "string" ||
+        typeof decodedCursor.post_id !== "string" ||
+        !Number.isFinite(Date.parse(decodedCursor.created_at)) ||
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+          decodedCursor.post_id,
+        )
+      ) {
+        set.status = 400;
+        return { error: "Invalid cursor values" };
+      }
+
+      cursor = {
+        created_at: new Date(decodedCursor.created_at),
+        post_id: decodedCursor.post_id,
+      };
+    }
+
+    // get all posts
+    const result = await getAllPostsAdminService(cursor, limit);
+
+    const nextCursor = result.nextCursor
+      ? btoa(
+          JSON.stringify({
+            created_at: result.nextCursor.created_at.toISOString(),
+            post_id: result.nextCursor.post_id,
+          }),
+        )
+      : null;
+
+    set.status = 200;
+    return {
+      success: true,
+      message: "Get all posts successfully",
+      data: result.data,
+      pagination: { limit, hasNextPage: result.hasNextPage, nextCursor },
+    };
+  } catch (err) {
+    console.error("Error during get all posts:", err);
+
+    set.status = 500;
+    return { error: "Internal server error" };
+  }
+};
+
 // ----------------------------- GET POST BY ID ROUTE -----------------------------
 /**
  * @route [GET] /api/posts/:id
@@ -167,6 +252,7 @@ export const createPost = async ({
  * @action User, Manager
  */
 export const updatePost = async ({
+  user,
   set,
   params,
   body,
@@ -178,7 +264,7 @@ export const updatePost = async ({
     // validate body by validation body model in route
     const { post_title, post_description } = body;
 
-    const post = await updatePostService(post_id, {
+    const post = await updatePostService(user.user_id, post_id, {
       post_title,
       post_description,
     });

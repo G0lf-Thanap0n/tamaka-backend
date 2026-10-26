@@ -7,6 +7,7 @@ import {
   deletePostById,
   getAllPosts,
   getPostById,
+  getAllPostsAdmin,
   suspendPostById,
   updatePost,
 } from "./posts.controller";
@@ -26,14 +27,6 @@ export const postsRoute = new Elysia({ prefix: "/api/posts" })
   // Middleware Plugin to authenticate user and check active status for suspended 🔐
   .use(jwtPlugin)
   .use(authGuard)
-
-  // --- GET ALL POST ROUTE -----------------------------
-  /**
-   * @route /api/posts
-   * @description Get all posts of a single user
-   * @action Public + authentication
-   */
-  .get("/", getAllPosts)
 
   // --- GET POST BY ID ROUTE -----------------------------
   /**
@@ -65,6 +58,15 @@ export const postsRoute = new Elysia({ prefix: "/api/posts" })
       // Middleware Plugin to authorize user based on their role Admin 🔐
       .use(authGuard)
       .use(authorizeRole("Admin"))
+
+      // --- GET ALL POST ADMIN ROUTE -----------------------------
+      /**
+       * @route /api/posts/admin
+       * @description Get all posts data except suspended post of a single user
+       * @action Admin
+       */
+      .get("/", getAllPostsAdmin)
+
       // --- DELETE POST BY ID ROUTE -----------------------------
       /**
        * @route /api/posts/admin/deleted/:id
@@ -83,6 +85,14 @@ export const postsRoute = new Elysia({ prefix: "/api/posts" })
       // Middleware Plugin to authorize user based on their role 🔐
       .use(authGuard)
       .use(authorizeRole("Manager", "User"))
+
+      // --- GET ALL POST ROUTE -----------------------------
+      /**
+       * @route /api/posts
+       * @description Get all posts of a single user
+       * @action User, Manager
+       */
+      .get("/", getAllPosts)
 
       // --- CREATE POST ROUTE -----------------------------
       /**

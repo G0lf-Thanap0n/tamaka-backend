@@ -10,7 +10,7 @@ export type NewPost = InferInsertModel<typeof posts>;
 /**
  * @controller getAllPosts
  * @service getAllUsersService
- * @description get all posts data ascending by created_at and post_id for cursor-based pagination
+ * @description get all posts data except suspended post and ascending by created_at and post_id for cursor-based pagination
  */
 export const getAllPostsQuery = async (
   cursor?: {
@@ -37,6 +37,52 @@ export const getAllPostsQuery = async (
         ? and(eq(posts.post_active, true), cursorCondition)
         : eq(posts.post_active, true),
     )
+    .orderBy(desc(posts.created_at), desc(posts.post_id))
+    .limit(limit + 1);
+
+  const hasNextPage = rows.length > limit;
+  const data = hasNextPage ? rows.slice(0, limit) : rows;
+
+  return {
+    data,
+    hasNextPage,
+    nextCursor:
+      hasNextPage && data.length > 0
+        ? {
+            created_at: data[data.length - 1].created_at,
+            post_id: data[data.length - 1].post_id,
+          }
+        : null,
+  };
+};
+
+// ---------------- getAllPostsAdmin query ----------------
+/**
+ * @controller getAllPostsAdmin
+ * @service getAllUsersAdminService
+ * @description get all posts data ascending by created_at and post_id for cursor-based pagination
+ */
+export const getAllPostsAdminQuery = async (
+  cursor?: {
+    created_at: Date;
+    post_id: string;
+  },
+  limit = 10,
+) => {
+  const cursorCondition = cursor
+    ? or(
+        lt(posts.created_at, cursor.created_at),
+        and(
+          eq(posts.created_at, cursor.created_at),
+          lt(posts.post_id, cursor.post_id),
+        ),
+      )
+    : undefined;
+
+  const rows = await db
+    .select()
+    .from(posts)
+    .where(cursorCondition)
     .orderBy(desc(posts.created_at), desc(posts.post_id))
     .limit(limit + 1);
 
@@ -89,13 +135,14 @@ export const createPostQuery = async (data: NewPost) => {
  * @description update a single post data by post id
  */
 export const updatePostQuery = async (
+  user_id: string,
   post_id: string,
   data: { post_title?: string; post_description?: string },
 ) => {
   const [updatePost] = await db
     .update(posts)
     .set({ ...data, updated_at: new Date() })
-    .where(eq(posts.post_id, post_id))
+    .where(and(eq(posts.user_id, user_id), eq(posts.post_id, post_id)))
     .returning({
       post_id: posts.post_id,
       post_title: posts.post_title,
