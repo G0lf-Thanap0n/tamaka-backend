@@ -1,6 +1,7 @@
 import {
   NewComment,
   getAllCommentsQuery,
+  getAllCommentsAdminQuery,
   createCommentQuery,
   updateCommentQuery,
   suspendCommentQuery,
@@ -8,10 +9,19 @@ import {
 } from "../../../db/schema/queries/comment.query";
 
 export const getAllCommentsService = async (
+  post_id: string,
   cursor?: { created_at: Date; comment_id: string },
   limit = 10,
 ) => {
-  return await getAllCommentsQuery(cursor, limit);
+  return await getAllCommentsQuery(post_id, cursor, limit);
+};
+
+export const getAllCommentsAdminService = async (
+  post_id: string,
+  cursor?: { created_at: Date; comment_id: string },
+  limit = 10,
+) => {
+  return await getAllCommentsAdminQuery(post_id, cursor, limit);
 };
 
 export const createCommentService = async (data: NewComment) => {
@@ -20,9 +30,10 @@ export const createCommentService = async (data: NewComment) => {
 
 export const updateCommentService = async (
   comment_id: string,
+  user_id: string,
   data: { comment_content?: string },
 ) => {
-  return await updateCommentQuery(comment_id, data);
+  return await updateCommentQuery(comment_id, user_id, data);
 };
 
 export const suspendCommentService = async (

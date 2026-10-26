@@ -1,7 +1,7 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "d892ba95-f56c-423d-9498-a36de4523797",
+  "id": "5590003b-a51f-48b2-a7a7-c98a68dc86f2",
   "prevIds": [
     "00000000-0000-0000-0000-000000000000"
   ],
@@ -658,7 +658,7 @@
         "user_id"
       ],
       "onUpdate": "NO ACTION",
-      "onDelete": "NO ACTION",
+      "onDelete": "CASCADE",
       "name": "posts_user_id_user_user_id_fkey",
       "entityType": "fks",
       "schema": "public",
@@ -675,7 +675,7 @@
         "user_id"
       ],
       "onUpdate": "NO ACTION",
-      "onDelete": "NO ACTION",
+      "onDelete": "CASCADE",
       "name": "votes_user_id_user_user_id_fkey",
       "entityType": "fks",
       "schema": "public",
@@ -692,7 +692,7 @@
         "post_id"
       ],
       "onUpdate": "NO ACTION",
-      "onDelete": "NO ACTION",
+      "onDelete": "CASCADE",
       "name": "votes_post_id_posts_post_id_fkey",
       "entityType": "fks",
       "schema": "public",

@@ -1,6 +1,7 @@
 import { AuthContext } from "../../../middleware/authuser";
 import {
   getAllCommentsService,
+  getAllCommentsAdminService,
   createCommentService,
   updateCommentService,
   suspendCommentService,
@@ -54,24 +55,24 @@ export const createComment = async ({
   }
 };
 
-// ----------------------------- GET ALL COMMENTS ROUTE (waiting to fix get comment in post )👷🏗️ -----------------------------
+// ----------------------------- GET ALL COMMENTS ROUTE  -----------------------------
 /**
- * @route [GET] /api/comments
- * @description Get all comments
- * @action Public
+ * @route [GET] /api/comments/posts/:id
+ * @description Get all comments data except suspended comments in post by post id
+ * @action User,Manager
  */
-export const getAllComments = async ({ set, query }: AuthContext) => {
+export const getAllComments = async ({ set, query, params }: AuthContext) => {
   try {
+    const { id: post_id } = params;
+
     // default limit is 10
     const limit = Number(query.limit ?? 10);
 
-    // check if limit is between 1 and 50
     if (!Number.isInteger(limit) || limit < 1 || limit > 50) {
       set.status = 400;
       return { error: "Limit must be between 1 and 50" };
     }
 
-    // transform cursor from query string to object
     let cursor: { created_at: Date; comment_id: string } | undefined;
 
     if (query.cursor) {
@@ -106,8 +107,7 @@ export const getAllComments = async ({ set, query }: AuthContext) => {
       };
     }
 
-    // get all comments
-    const result = await getAllCommentsService(cursor, limit);
+    const result = await getAllCommentsService(post_id, cursor, limit);
 
     const nextCursor = result.nextCursor
       ? btoa(
@@ -119,6 +119,7 @@ export const getAllComments = async ({ set, query }: AuthContext) => {
       : null;
 
     set.status = 200;
+
     return {
       success: true,
       message: "Get all comments successfully",
@@ -130,13 +131,99 @@ export const getAllComments = async ({ set, query }: AuthContext) => {
       },
     };
   } catch (err) {
-    console.error("Error during get all categories:", err);
+    console.error("Error during get all comments:", err);
     set.status = 500;
     return { error: "Internal server error" };
   }
 };
 
-// ----------------------------- UPDATE COMMENTS ROUTE (waiting to fix owner can update comment)👷🏗️ -----------------------------
+// ----------------------------- GET ALL COMMENTS ADMIN ROUTE  -----------------------------
+/**
+ * @route [GET] /api/comments/posts/:id/admin
+ * @description Get all comments in post by post id
+ * @action Admin
+ */
+export const getAllCommentsAdmin = async ({
+  set,
+  query,
+  params,
+}: AuthContext) => {
+  try {
+    const { id: post_id } = params;
+
+    // default limit is 10
+    const limit = Number(query.limit ?? 10);
+
+    if (!Number.isInteger(limit) || limit < 1 || limit > 50) {
+      set.status = 400;
+      return { error: "Limit must be between 1 and 50" };
+    }
+
+    let cursor: { created_at: Date; comment_id: string } | undefined;
+
+    if (query.cursor) {
+      let decodedCursor: unknown;
+
+      try {
+        decodedCursor = JSON.parse(atob(query.cursor));
+      } catch {
+        set.status = 400;
+        return { error: "Invalid cursor format" };
+      }
+
+      if (
+        typeof decodedCursor !== "object" ||
+        decodedCursor === null ||
+        !("created_at" in decodedCursor) ||
+        !("comment_id" in decodedCursor) ||
+        typeof decodedCursor.created_at !== "string" ||
+        typeof decodedCursor.comment_id !== "string" ||
+        !Number.isFinite(Date.parse(decodedCursor.created_at)) ||
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+          decodedCursor.comment_id,
+        )
+      ) {
+        set.status = 400;
+        return { error: "Invalid cursor values" };
+      }
+
+      cursor = {
+        created_at: new Date(decodedCursor.created_at),
+        comment_id: decodedCursor.comment_id,
+      };
+    }
+
+    const result = await getAllCommentsAdminService(post_id, cursor, limit);
+
+    const nextCursor = result.nextCursor
+      ? btoa(
+          JSON.stringify({
+            created_at: result.nextCursor.created_at.toISOString(),
+            comment_id: result.nextCursor.comment_id,
+          }),
+        )
+      : null;
+
+    set.status = 200;
+
+    return {
+      success: true,
+      message: "Get all comments successfully",
+      data: result.data,
+      pagination: {
+        limit,
+        hasNextPage: result.hasNextPage,
+        nextCursor,
+      },
+    };
+  } catch (err) {
+    console.error("Error during get all comments:", err);
+    set.status = 500;
+    return { error: "Internal server error" };
+  }
+};
+
+// ----------------------------- UPDATE COMMENTS ROUTE -----------------------------
 /**
  * @route [PATCH] /api/comments/update/:id
  * @description Update a single existing comments
@@ -146,6 +233,7 @@ export const updateComment = async ({
   set,
   params,
   body,
+  user,
 }: AuthContext & { body: updateCommentBodyType }) => {
   try {
     // validate params by validation params model in route
@@ -154,7 +242,7 @@ export const updateComment = async ({
     // validate body by validation body model in route
     const { comment_content } = body;
 
-    const comment = await updateCommentService(comment_id, {
+    const comment = await updateCommentService(comment_id, user.user_id, {
       comment_content,
     });
 

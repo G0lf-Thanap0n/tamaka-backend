@@ -1,6 +1,7 @@
 import { NewCategory } from "../../../db/schema/queries/categories.query";
 import {
   getAllCategoriesQuery,
+  getAllCategoriesAdminQuery,
   findCategoryByNameQuery,
   createCategoryQuery,
   getCategoryByIdQuery,
@@ -61,6 +62,17 @@ export const getAllCategoriesService = async (
   limit = 10,
 ) => {
   return await getAllCategoriesQuery(cursor, limit);
+};
+
+// --- getAllCategoriesAdminService service ----------------
+export const getAllCategoriesAdminService = async (
+  cursor?: {
+    created_at: Date;
+    category_id: string;
+  },
+  limit = 10,
+) => {
+  return await getAllCategoriesAdminQuery(cursor, limit);
 };
 
 // --- getCategoryByIdService service ----------------

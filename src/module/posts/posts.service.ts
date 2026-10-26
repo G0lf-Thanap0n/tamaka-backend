@@ -1,6 +1,7 @@
 import { NewPost } from "../../../db/schema/queries/posts.query";
 import {
   getAllPostsQuery,
+  getAllPostsAdminQuery,
   findPostByIdQuery,
   createPostQuery,
   updatePostQuery,
@@ -21,6 +22,17 @@ export const getAllPostsService = async (
   return await getAllPostsQuery(cursor, limit);
 };
 
+// --- getAllPostsService service ----------------
+export const getAllPostsAdminService = async (
+  cursor?: {
+    created_at: Date;
+    post_id: string;
+  },
+  limit = 10,
+) => {
+  return await getAllPostsAdminQuery(cursor, limit);
+};
+
 // --- getPostByIdService service ----------------
 export const getPostByIdService = async (post_id: string) => {
   return await findPostByIdQuery(post_id);
@@ -33,10 +45,11 @@ export const createPostService = async (data: NewPost) => {
 
 // --- updatePostService service ----------------
 export const updatePostService = async (
+  user_id: string,
   post_id: string,
   data: { post_title?: string; post_description?: string },
 ) => {
-  return await updatePostQuery(post_id, data);
+  return await updatePostQuery(user_id, post_id, data);
 };
 
 // --- suspendPostService service ----------------

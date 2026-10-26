@@ -5,6 +5,7 @@ import { authorizeRole } from "../../../middleware/authrole";
 import {
   createComment,
   getAllComments,
+  getAllCommentsAdmin,
   updateComment,
   suspendComment,
   deleteComment,
@@ -15,23 +16,14 @@ import {
   updateCommentBodySchema,
   suspendCommentBodySchema,
 } from "./comment.model";
+import { paramsPostId } from "../posts/posts.model";
 
 export const commentsRoute = new Elysia({ prefix: "/api/comments" })
-
-  // ----------------------------- Public Routes -----------------------------
 
   // JWT Plugin for signing and verifying JWT tokens 🔑
   // Middleware Plugin to authenticate user and check active status for suspended 🔐
   .use(jwtPlugin)
   .use(authGuard)
-
-  // --- GET ALL COMMENTS ROUTE -----------------------------
-  /**
-   * @route /api/comments
-   * @description Get all comments
-   * @action Public + authentication
-   */
-  .get("/", getAllComments)
 
   // ----------------------------- Admin Routes -----------------------------
 
@@ -39,6 +31,14 @@ export const commentsRoute = new Elysia({ prefix: "/api/comments" })
     app
       // Middleware Plugin to authenticate user and check active status for suspended 🔐
       .use(authorizeRole("Admin"))
+
+      // --- GET ALL COMMENTS ROUTE -----------------------------
+      /**
+       * @route /api/comments/admin/posts/:id
+       * @description Get all comments data in post by post id
+       * @action admin
+       */
+      .get("/posts/:id", getAllCommentsAdmin, { params: paramsPostId })
 
       // --- DELETE COMMENTS BY ID ROUTE -----------------------------
       /**
@@ -55,6 +55,14 @@ export const commentsRoute = new Elysia({ prefix: "/api/comments" })
     app
       // Middleware Plugin to authenticate user and check active status for suspended 🔐
       .use(authorizeRole("Manager", "User"))
+
+      // --- GET ALL COMMENTS ROUTE -----------------------------
+      /**
+       * @route /api/comments/member/posts/:id
+       * @description Get all comments data except suspended comments in post by post id
+       * @action User, Manager
+       */
+      .get("/posts/:id", getAllComments, { params: paramsPostId })
 
       // --- CREATE COMMENTS ROUTE -----------------------------
       /**

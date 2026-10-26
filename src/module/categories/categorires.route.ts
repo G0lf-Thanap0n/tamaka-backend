@@ -4,6 +4,7 @@ import { authGuard } from "../../../middleware/authuser";
 import { authorizeRole } from "../../../middleware/authrole";
 import {
   getAllCategories,
+  getAllCategoriesAdmin,
   getCategoryById,
   createCategory,
   updateCategoryById,
@@ -26,14 +27,6 @@ export const categoriesRoute = new Elysia({ prefix: "/api/categories" })
   .use(jwtPlugin)
   .use(authGuard)
 
-  // --- GET ALL CATEGORIES ROUTE -----------------------------
-  /**
-   * @route /api/categories
-   * @description Get all categories
-   * @action Public + authentication
-   */
-  .get("/", getAllCategories)
-
   // --- GET CATEGORIES BY ID ROUTE -----------------------------
   /**
    * @route /api/categories/:id
@@ -51,6 +44,14 @@ export const categoriesRoute = new Elysia({ prefix: "/api/categories" })
       // .use(authGuard)
       .use(authorizeRole("Admin"))
 
+      // --- GET ALL CATEGORIES ADMIN ROUTE -----------------------------
+      /**
+       * @route /api/categories/admin
+       * @description Get all categories
+       * @action User, Manager
+       */
+      .get("/", getAllCategoriesAdmin)
+
       // --- DELETE CATEGORIES BY ID ROUTE -----------------------------
       /**
        * @route /api/categories/admin/deleted/:id
@@ -67,6 +68,14 @@ export const categoriesRoute = new Elysia({ prefix: "/api/categories" })
       // Middleware Plugin to authenticate user and check active status for suspended 🔐
       // .use(authGuard)
       .use(authorizeRole("Manager", "User"))
+
+      // --- GET ALL CATEGORIES ROUTE -----------------------------
+      /**
+       * @route /api/categories/member
+       * @description Get all categories except suspended categories
+       * @action User, Manager
+       */
+      .get("/", getAllCategories)
 
       // --- CREATE CATEGORIES ROUTE -----------------------------
       /**

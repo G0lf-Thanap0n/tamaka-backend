@@ -11,6 +11,7 @@ export type NewComment = InferInsertModel<typeof comments>;
  * @description get all comments data ascending by created_at and comment_id for cursor-based pagination
  */
 export const getAllCommentsQuery = async (
+  post_id: string,
   cursor?: {
     created_at: Date;
     comment_id: string;
@@ -32,8 +33,63 @@ export const getAllCommentsQuery = async (
     .from(comments)
     .where(
       cursorCondition
-        ? and(eq(comments.comment_active, true), cursorCondition)
-        : eq(comments.comment_active, true),
+        ? and(
+            eq(comments.post_id, post_id),
+            eq(comments.comment_active, true),
+            cursorCondition,
+          )
+        : and(eq(comments.post_id, post_id), eq(comments.comment_active, true)),
+    )
+    .orderBy(desc(comments.created_at), desc(comments.comment_id))
+    .limit(limit + 1);
+
+  const hasNextPage = rows.length > limit;
+  const data = hasNextPage ? rows.slice(0, limit) : rows;
+
+  return {
+    data,
+    hasNextPage,
+    nextCursor:
+      hasNextPage && data.length > 0
+        ? {
+            created_at: data[data.length - 1].created_at,
+            comment_id: data[data.length - 1].comment_id,
+          }
+        : null,
+  };
+};
+
+// ---------------- getAllCommentsAdmin query ----------------
+/**
+ * @controller getAllCommentsAdmin
+ * @service getAllCommentsAdminService
+ * @description get all comments suspended data ascending by created_at and comment_id for cursor-based pagination
+ */
+export const getAllCommentsAdminQuery = async (
+  post_id: string,
+  cursor?: {
+    created_at: Date;
+    comment_id: string;
+  },
+  limit = 10,
+) => {
+  const cursorCondition = cursor
+    ? or(
+        lt(comments.created_at, cursor.created_at),
+        and(
+          eq(comments.created_at, cursor.created_at),
+          lt(comments.comment_id, cursor.comment_id),
+        ),
+      )
+    : undefined;
+
+  const rows = await db
+    .select()
+    .from(comments)
+    .where(
+      cursorCondition
+        ? and(eq(comments.post_id, post_id), cursorCondition)
+        : cursorCondition,
     )
     .orderBy(desc(comments.created_at), desc(comments.comment_id))
     .limit(limit + 1);
@@ -74,12 +130,15 @@ export const createCommentQuery = async (data: NewComment) => {
  */
 export const updateCommentQuery = async (
   comment_id: string,
+  user_id: string,
   data: { comment_content?: string },
 ) => {
   const [updateComment] = await db
     .update(comments)
     .set({ ...data, updated_at: new Date() })
-    .where(eq(comments.comment_id, comment_id))
+    .where(
+      and(eq(comments.comment_id, comment_id), eq(comments.user_id, user_id)),
+    )
     .returning({
       comment_id: comments.comment_id,
       comment_content: comments.comment_content,
