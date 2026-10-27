@@ -20,6 +20,11 @@ import {
 } from "./users.model";
 import { jwtPlugin } from "../../../utils/jwtplugin";
 import { authorizeRole } from "../../../middleware/authrole";
+import {
+  usersDeptGraph,
+  usersRoleGraph,
+  usersSummarize,
+} from "../dashboard/dashboard.controller";
 
 export const usersRoute = new Elysia({ prefix: "/api/users" })
 
@@ -111,9 +116,7 @@ export const usersRoute = new Elysia({ prefix: "/api/users" })
   // ----------------------------- User Routes -----------------------------
   .group("/member", (app) =>
     app
-      // Middleware Plugin to authenticate user and check active status for suspended 🔐
-      // Middleware Plugin to authorize user based on their role Admin 🔐
-      // .use(authGuard)
+      // Middleware Plugin to authorize user based on their role Manager and User 🔐
       .use(authorizeRole("Manager", "User"))
 
       // --- GET USER BY ID ROUTE -----------------------------
@@ -137,4 +140,34 @@ export const usersRoute = new Elysia({ prefix: "/api/users" })
         cookie: userCookie,
         body: UpdateUserBodySchema,
       }),
+  )
+
+  .group("/dashboard", (app) =>
+    app
+      // Middleware Plugin to authorize user based on their role Manager 🔐
+      .use(authorizeRole("Manager"))
+
+      // --- GET USERS SUMMARIZE ROUTE -----------------------------
+      /**
+       * @route /api/users/dashboard/
+       * @description Get all users, status, active and suspended in card for dashboard
+       * @action Manager
+       */
+      .get("/users-summarize", usersSummarize)
+
+      // --- GET USERS ROLE GRAPH ROUTE -----------------------------
+      /**
+       * @route /api/users/dashboard/users-by-role
+       * @description Get all users role data in graph for dashboard
+       * @action Manager
+       */
+      .get("/users-by-role", usersRoleGraph)
+
+      // --- GET USERS DEPARTMENT GRAP ROUTE -----------------------------
+      /**
+       * @route /api/users/dashboard/users-by-dept
+       * @description Get all users department data in graph for dashboard
+       * @action Manager
+       */
+      .get("/users-by-dept", usersDeptGraph),
   );
