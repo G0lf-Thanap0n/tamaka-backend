@@ -1,4 +1,8 @@
 import {
+  getPostCreationTrendsQuery,
+  getPostEngagementQuery,
+  getPostOverviewQuery,
+  getPostsByCategoryQuery,
   getUserByDeptQuery,
   getUserByRoleQuery,
   getUserSummarizeQuery,
@@ -17,7 +21,7 @@ export const getUserSummarizeService = async () => {
 // ---------------- getUserByRoleService service ----------------
 /**
  * @controller usersRoleGraph
- * @query getUserSummarizeQuery
+ * @query getUserByRoleQuery
  * @description Get all users role data in graph for dashboard
  */
 export const getUserByRoleService = async () => {
@@ -27,9 +31,49 @@ export const getUserByRoleService = async () => {
 // ---------------- getUserByDeptService service ----------------
 /**
  * @controller usersRoleGraph
- * @query getUserSugetUserByDeptQuerymmarizeQuery
+ * @query getUserByDeptQuery
  * @description Get all users department data in graph for dashboard
  */
 export const getUserByDeptService = async () => {
   return await getUserByDeptQuery();
+};
+
+// ---------------- getPostOverviewService service ----------------
+/**
+ * @controller postOverview
+ * @query getPostOverviewQuery
+ * @description Get all post data overview for dashboard
+ */
+export const getPostOverviewService = async () => {
+  return await getPostOverviewQuery();
+};
+
+// ---------------- getPostByCategoryService service ----------------
+/**
+ * @controller postByCategory
+ * @query getPostsByCategoryQuery
+ * @description Get all post data by category for dashboard
+ */
+export const getPostByCategoryService = async () => {
+  return await getPostsByCategoryQuery();
+};
+
+// ---------------- getPostCreationTrendsService service ----------------
+/**
+ * @controller postCreationTrends
+ * @query getPostCreationTrendsQuery
+ * @description Get all post fo according month for dashboard
+ */
+export const getPostCreationTrendsService = async () => {
+  return await getPostCreationTrendsQuery();
+};
+
+// ---------------- getPostCreationTrendsService service ----------------
+/**
+ * @controller postEngagement
+ * @query getPostEngagementQuery
+ * @description Get all count like, dislike, comment for dashboard
+ */
+export const getPostEngagementService = async () => {
+  return await getPostEngagementQuery();
 };
