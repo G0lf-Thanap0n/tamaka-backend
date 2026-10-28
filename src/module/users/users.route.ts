@@ -21,6 +21,10 @@ import {
 import { jwtPlugin } from "../../../utils/jwtplugin";
 import { authorizeRole } from "../../../middleware/authrole";
 import {
+  postByCategory,
+  postCreationTrends,
+  postEngagement,
+  postOverview,
   usersDeptGraph,
   usersRoleGraph,
   usersSummarize,
@@ -169,5 +173,37 @@ export const usersRoute = new Elysia({ prefix: "/api/users" })
        * @description Get all users department data in graph for dashboard
        * @action Manager
        */
-      .get("/users-by-dept", usersDeptGraph),
+      .get("/users-by-dept", usersDeptGraph)
+
+      // --- GET POST OVERVIEW ROUTE -----------------------------
+      /**
+       * @route /api/users/dashboard/post-overview
+       * @description Get all post data overview for dashboard
+       * @action Manager
+       */
+      .get("/post-overview", postOverview)
+
+      // --- GET POST BY CATEGORY ROUTE -----------------------------
+      /**
+       * @route /api/users/dashboard/post-by-cate
+       * @description Get all post data by category for dashboard
+       * @action Manager
+       */
+      .get("/post-by-cate", postByCategory)
+
+      // --- GET POST CREATION TRENDS ROUTE -----------------------------
+      /**
+       * @route /api/users/dashboard/post-cate-trends
+       * @description Get all post fo according month for dashboard
+       * @action Manager
+       */
+      .get("/post-cate-trends", postCreationTrends)
+
+      // --- GET POST CREATION TRENDS ROUTE -----------------------------
+      /**
+       * @route /api/users/dashboard/post-engagement
+       * @description Get all count like, dislike, comment for dashboard
+       * @action Manager
+       */
+      .get("/post-engagement", postEngagement),
   );
