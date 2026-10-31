@@ -146,6 +146,7 @@ export const usersRoute = new Elysia({ prefix: "/api/users" })
       }),
   )
 
+  // ----------------------------- Manager Routes -----------------------------
   .group("/dashboard", (app) =>
     app
       // Middleware Plugin to authorize user based on their role Manager 🔐
@@ -153,7 +154,7 @@ export const usersRoute = new Elysia({ prefix: "/api/users" })
 
       // --- GET USERS SUMMARIZE ROUTE -----------------------------
       /**
-       * @route /api/users/dashboard/
+       * @route /api/users/dashboard/users-summarize
        * @description Get all users, status, active and suspended in card for dashboard
        * @action Manager
        */

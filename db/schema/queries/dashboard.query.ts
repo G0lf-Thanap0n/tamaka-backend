@@ -56,17 +56,17 @@ export const getUserSummarizeQuery = async () => {
 export const getUserByRoleQuery = async () => {
   const [userRole] = await db
     .select({
-      User: sql<number>`COUNT(*) FILTER( WHERE ${users.user_role} = "User")`.mapWith(
+      User: sql<number>`COUNT(*) FILTER( WHERE ${users.user_role} = 'User')`.mapWith(
         Number,
       ),
 
       Manager:
-        sql<number>`COUNT(*) FILTER( WHERE ${users.user_role} = "Manager")`.mapWith(
+        sql<number>`COUNT(*) FILTER( WHERE ${users.user_role} = 'Manager')`.mapWith(
           Number,
         ),
 
       Admin:
-        sql<number>`COUNT(*) FILTER( WHERE ${users.user_role} = "Admin")`.mapWith(
+        sql<number>`COUNT(*) FILTER( WHERE ${users.user_role} = 'Admin')`.mapWith(
           Number,
         ),
     })
@@ -85,22 +85,22 @@ export const getUserByDeptQuery = async () => {
   const [userDept] = await db
     .select({
       สำนักปลัด:
-        sql<number>`COUNT(*) FILTER( WHERE ${users.user_department} = "สำนักปลัด")`.mapWith(
+        sql<number>`COUNT(*) FILTER( WHERE ${users.user_department} = 'สำนักปลัด')`.mapWith(
           Number,
         ),
 
       สาธารณสุข:
-        sql<number>`COUNT(*) FILTER( WHERE ${users.user_department} = "สาธารณสุข")`.mapWith(
+        sql<number>`COUNT(*) FILTER( WHERE ${users.user_department} = 'สาธารณสุข')`.mapWith(
           Number,
         ),
 
       กองคลัง:
-        sql<number>`COUNT(*) FILTER( WHERE ${users.user_department} = "กองคลัง")`.mapWith(
+        sql<number>`COUNT(*) FILTER( WHERE ${users.user_department} = 'กองคลัง')`.mapWith(
           Number,
         ),
 
       งานป้องกันภัย:
-        sql<number>`COUNT(*) FILTER( WHERE ${users.user_department} = "งานป้องกันภัย")`.mapWith(
+        sql<number>`COUNT(*) FILTER( WHERE ${users.user_department} = 'งานป้องกันภัย')`.mapWith(
           Number,
         ),
     })
