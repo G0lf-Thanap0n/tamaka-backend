@@ -11,7 +11,7 @@ import {
 
 // ---------------- USERS SUMMARIZE CONTROLLER ----------------
 /**
- * @api [GET]
+ * @api [GET] /api/users/dashboard/users-summarize
  * @description Get all users, status, active and suspended in card for dashboard
  * @action Manager
  */
@@ -35,7 +35,7 @@ export const usersSummarize = async ({ set }: AuthContext) => {
 
 // ---------------- USERS ROLE GRAPH CONTROLLER ----------------
 /**
- * @api [GET]
+ * @api [GET] /api/users/dashboard/users-by-role
  * @description Get all users role data in graph for dashboard
  * @action Manager
  */
@@ -59,7 +59,7 @@ export const usersRoleGraph = async ({ set }: AuthContext) => {
 
 // ---------------- USERS DEPARTMENT GRAPH CONTROLLER ----------------
 /**
- * @api [GET]
+ * @api [GET] /api/users/dashboard/users-by-dept
  * @description Get all users department data in graph for dashboard
  * @action Manager
  */
@@ -83,7 +83,7 @@ export const usersDeptGraph = async ({ set }: AuthContext) => {
 
 // ---------------- POST OVERVIEW CONTROLLER ----------------
 /**
- * @api [GET]
+ * @api [GET] /api/users/dashboard/post-overview
  * @description Get all post data overview for dashboard
  * @action Manager
  */
@@ -107,7 +107,7 @@ export const postOverview = async ({ set }: AuthContext) => {
 
 // ---------------- POST BY CATEGORY CONTROLLER ----------------
 /**
- * @api [GET]
+ * @api [GET] /api/users/dashboard/post-by-cate
  * @description Get all post data by category for dashboard
  * @action Manager
  */
@@ -131,7 +131,7 @@ export const postByCategory = async ({ set }: AuthContext) => {
 
 // ---------------- POST CREATION TRENDS CONTROLLER ----------------
 /**
- * @api [GET]
+ * @api [GET] /api/users/dashboard/post-cate-trends
  * @description Get all post fo according month for dashboard
  * @action Manager
  */
@@ -155,7 +155,7 @@ export const postCreationTrends = async ({ set }: AuthContext) => {
 
 // ---------------- POST CREATION TRENDS CONTROLLER ----------------
 /**
- * @api [GET]
+ * @api [GET] /api/users/dashboard/post-engagement
  * @description Get all count like, dislike, comment for dashboard
  * @action Manager
  */
