@@ -17,6 +17,7 @@ import {
   suspendUserBodySchema,
   userCookie,
   paramsUserId,
+  usersListQuerySchema,
 } from "./users.model";
 import { jwtPlugin } from "../../../utils/jwtplugin";
 import { authorizeRole } from "../../../middleware/authrole";
@@ -29,14 +30,26 @@ import {
   usersRoleGraph,
   usersSummarize,
 } from "../dashboard/dashboard.controller";
+import {
+  authErrors,
+  errorResponse,
+  jsonResponse,
+  publicRoute,
+  ref,
+  secured,
+  serverError,
+} from "../../openapi/helpers";
 
-export const usersRoute = new Elysia({ prefix: "/api/users" })
+export const usersRoute = new Elysia({
+  prefix: "/api/users",
+  tags: ["Users"],
+})
 
   // ----------------------------- Public Routes -----------------------------
 
   // JWT Plugin for signing and verifying JWT tokens 🔑
-
   .use(jwtPlugin)
+
   // --- SIGNUP ROUTE -----------------------------
   /**
    * @route /api/users/signup
@@ -45,6 +58,19 @@ export const usersRoute = new Elysia({ prefix: "/api/users" })
    */
   .post("/signup", signupUser, {
     body: SignupUserBodySchema,
+    detail: {
+      ...publicRoute,
+      tags: ["Auth"],
+      summary: "Create a new user account",
+      description:
+        "Registers a new user, hashes the password and returns a JWT access token.",
+      responses: {
+        201: jsonResponse("User created successfully", ref("SignupResponse")),
+        400: errorResponse("User creation failed"),
+        409: errorResponse("Username already exists"),
+        ...serverError,
+      },
+    },
   })
 
   // --- LOGIN ROUTE -----------------------------
@@ -56,6 +82,18 @@ export const usersRoute = new Elysia({ prefix: "/api/users" })
    */
   .post("/login", loginUser, {
     body: LoginUserBodySchema,
+    detail: {
+      ...publicRoute,
+      tags: ["Auth"],
+      summary: "Log in",
+      description:
+        "Verifies credentials, sets the httpOnly `access_token` cookie and returns a JWT access token.",
+      responses: {
+        200: jsonResponse("Login successful", ref("LoginResponse")),
+        401: errorResponse("Invalid username or password"),
+        ...serverError,
+      },
+    },
   })
 
   // Middleware Plugin to authenticate user and check active status for suspended 🔐
@@ -69,6 +107,18 @@ export const usersRoute = new Elysia({ prefix: "/api/users" })
    */
   .post("/logout", logoutUser, {
     cookie: userCookie,
+    detail: {
+      ...secured,
+      tags: ["Auth"],
+      summary: "Log out",
+      description:
+        "Marks the user offline and clears the `access_token` cookie.",
+      responses: {
+        200: jsonResponse("Logout successful", ref("SuccessMessage")),
+        ...authErrors,
+        ...serverError,
+      },
+    },
   })
 
   // ----------------------------- Admin Routes -----------------------------
@@ -85,6 +135,21 @@ export const usersRoute = new Elysia({ prefix: "/api/users" })
        */
       .get("/", getAllusers, {
         cookie: userCookie,
+        query: usersListQuerySchema,
+        detail: {
+          ...secured,
+          summary: "List all users",
+          description:
+            "Returns a paginated list of all users. Requires the Admin role.",
+          responses: {
+            200: jsonResponse(
+              "Users retrieved successfully",
+              ref("UsersListResponse"),
+            ),
+            ...authErrors,
+            ...serverError,
+          },
+        },
       })
 
       // --- GET USER BY ID ROUTE -----------------------------
@@ -95,17 +160,43 @@ export const usersRoute = new Elysia({ prefix: "/api/users" })
        */
       .get("/:id", getUserById, {
         params: paramsUserId,
+        detail: {
+          ...secured,
+          summary: "Get a user by id",
+          description: "Returns a single user by id. Requires the Admin role.",
+          responses: {
+            200: jsonResponse("User found successfully", ref("UserResponse")),
+            404: errorResponse("User not found"),
+            ...authErrors,
+            ...serverError,
+          },
+        },
       })
 
       // --- GET ALL USERS ROUTE -----------------------------
       /**
-       * @route /api/users/admin/suspended
+       * @route /api/users/admin/suspended/:id
        * @description Suspend a single user
        * @action admin
        */
       .patch("/suspended/:id", suspendUserById, {
         params: paramsUserId,
         body: suspendUserBodySchema,
+        detail: {
+          ...secured,
+          summary: "Activate or suspend a user",
+          description:
+            "Sets `user_active` to true or false. Requires the Admin role.",
+          responses: {
+            200: jsonResponse(
+              "User status updated successfully",
+              ref("SuspendUserResponse"),
+            ),
+            404: errorResponse("User not found"),
+            ...authErrors,
+            ...serverError,
+          },
+        },
       })
 
       // --- DELETE USER ROUTE -----------------------------
@@ -114,7 +205,23 @@ export const usersRoute = new Elysia({ prefix: "/api/users" })
        * @description Delete a single user
        * @action admin
        */
-      .delete("/deleted/:id", deleteUser),
+      .delete("/deleted/:id", deleteUser, {
+        detail: {
+          ...secured,
+          summary: "Delete a user",
+          description:
+            "Permanently deletes a user. Requires the Admin role.",
+          responses: {
+            200: jsonResponse(
+              "User deleted successfully",
+              ref("DeleteUserResponse"),
+            ),
+            404: errorResponse("User not found"),
+            ...authErrors,
+            ...serverError,
+          },
+        },
+      }),
   )
 
   // ----------------------------- User Routes -----------------------------
@@ -131,6 +238,18 @@ export const usersRoute = new Elysia({ prefix: "/api/users" })
        */
       .get("/:id", getUserById, {
         params: paramsUserId,
+        detail: {
+          ...secured,
+          summary: "Get a user profile",
+          description:
+            "Returns a single user profile. Requires the Manager or User role.",
+          responses: {
+            200: jsonResponse("User found successfully", ref("UserResponse")),
+            404: errorResponse("User not found"),
+            ...authErrors,
+            ...serverError,
+          },
+        },
       })
 
       // --- UPDATE USER ROUTE -----------------------------
@@ -143,6 +262,22 @@ export const usersRoute = new Elysia({ prefix: "/api/users" })
         params: paramsUserId,
         cookie: userCookie,
         body: UpdateUserBodySchema,
+        detail: {
+          ...secured,
+          summary: "Update a user profile",
+          description:
+            "Updates the authenticated user's profile. Supports `multipart/form-data` with an optional profile image. Users may only update their own profile; Admins may update any profile.",
+          responses: {
+            200: jsonResponse(
+              "User updated successfully",
+              ref("UpdateUserResponse"),
+            ),
+            400: errorResponse("Username already exists"),
+            404: errorResponse("User not found"),
+            ...authErrors,
+            ...serverError,
+          },
+        },
       }),
   )
 
@@ -158,7 +293,23 @@ export const usersRoute = new Elysia({ prefix: "/api/users" })
        * @description Get all users, status, active and suspended in card for dashboard
        * @action Manager
        */
-      .get("/users-summarize", usersSummarize)
+      .get("/users-summarize", usersSummarize, {
+        detail: {
+          ...secured,
+          tags: ["Dashboard"],
+          summary: "User summary cards",
+          description:
+            "Returns total, active, online and suspended user counts for the dashboard cards.",
+          responses: {
+            200: jsonResponse(
+              "User summary retrieved successfully",
+              ref("UserSummaryResponse"),
+            ),
+            ...authErrors,
+            ...serverError,
+          },
+        },
+      })
 
       // --- GET USERS ROLE GRAPH ROUTE -----------------------------
       /**
@@ -166,7 +317,23 @@ export const usersRoute = new Elysia({ prefix: "/api/users" })
        * @description Get all users role data in graph for dashboard
        * @action Manager
        */
-      .get("/users-by-role", usersRoleGraph)
+      .get("/users-by-role", usersRoleGraph, {
+        detail: {
+          ...secured,
+          tags: ["Dashboard"],
+          summary: "Users grouped by role",
+          description:
+            "Returns the number of users for each role (User, Manager, Admin).",
+          responses: {
+            200: jsonResponse(
+              "User role summary retrieved successfully",
+              ref("UserRoleGraphResponse"),
+            ),
+            ...authErrors,
+            ...serverError,
+          },
+        },
+      })
 
       // --- GET USERS DEPARTMENT GRAP ROUTE -----------------------------
       /**
@@ -174,7 +341,23 @@ export const usersRoute = new Elysia({ prefix: "/api/users" })
        * @description Get all users department data in graph for dashboard
        * @action Manager
        */
-      .get("/users-by-dept", usersDeptGraph)
+      .get("/users-by-dept", usersDeptGraph, {
+        detail: {
+          ...secured,
+          tags: ["Dashboard"],
+          summary: "Users grouped by department",
+          description:
+            "Returns the number of users for each department.",
+          responses: {
+            200: jsonResponse(
+              "User department summary retrieved successfully",
+              ref("UserDeptGraphResponse"),
+            ),
+            ...authErrors,
+            ...serverError,
+          },
+        },
+      })
 
       // --- GET POST OVERVIEW ROUTE -----------------------------
       /**
@@ -182,7 +365,23 @@ export const usersRoute = new Elysia({ prefix: "/api/users" })
        * @description Get all post data overview for dashboard
        * @action Manager
        */
-      .get("/post-overview", postOverview)
+      .get("/post-overview", postOverview, {
+        detail: {
+          ...secured,
+          tags: ["Dashboard"],
+          summary: "Post overview",
+          description:
+            "Returns total posts and the number of posts created this month.",
+          responses: {
+            200: jsonResponse(
+              "Post overview retrieved successfully",
+              ref("PostOverviewResponse"),
+            ),
+            ...authErrors,
+            ...serverError,
+          },
+        },
+      })
 
       // --- GET POST BY CATEGORY ROUTE -----------------------------
       /**
@@ -190,7 +389,23 @@ export const usersRoute = new Elysia({ prefix: "/api/users" })
        * @description Get all post data by category for dashboard
        * @action Manager
        */
-      .get("/post-by-cate", postByCategory)
+      .get("/post-by-cate", postByCategory, {
+        detail: {
+          ...secured,
+          tags: ["Dashboard"],
+          summary: "Posts grouped by category",
+          description:
+            "Returns the number of posts in each category for the dashboard chart.",
+          responses: {
+            200: jsonResponse(
+              "Post by category retrieved successfully",
+              ref("PostByCategoryResponse"),
+            ),
+            ...authErrors,
+            ...serverError,
+          },
+        },
+      })
 
       // --- GET POST CREATION TRENDS ROUTE -----------------------------
       /**
@@ -198,7 +413,23 @@ export const usersRoute = new Elysia({ prefix: "/api/users" })
        * @description Get all post fo according month for dashboard
        * @action Manager
        */
-      .get("/post-cate-trends", postCreationTrends)
+      .get("/post-cate-trends", postCreationTrends, {
+        detail: {
+          ...secured,
+          tags: ["Dashboard"],
+          summary: "Post creation trends",
+          description:
+            "Returns the number of posts created per month for the last 12 months.",
+          responses: {
+            200: jsonResponse(
+              "Post creation trend retrieved successfully",
+              ref("PostCreationTrendResponse"),
+            ),
+            ...authErrors,
+            ...serverError,
+          },
+        },
+      })
 
       // --- GET POST CREATION TRENDS ROUTE -----------------------------
       /**
@@ -206,5 +437,21 @@ export const usersRoute = new Elysia({ prefix: "/api/users" })
        * @description Get all count like, dislike, comment for dashboard
        * @action Manager
        */
-      .get("/post-engagement", postEngagement),
+      .get("/post-engagement", postEngagement, {
+        detail: {
+          ...secured,
+          tags: ["Dashboard"],
+          summary: "Post engagement",
+          description:
+            "Returns the total number of likes, dislikes and comments.",
+          responses: {
+            200: jsonResponse(
+              "Post engagement retrieved successfully",
+              ref("PostEngagementResponse"),
+            ),
+            ...authErrors,
+            ...serverError,
+          },
+        },
+      }),
   );

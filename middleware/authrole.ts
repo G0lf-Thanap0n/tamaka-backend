@@ -1,5 +1,6 @@
 import Elysia from "elysia";
 import { authGuard } from "./authuser";
+import { httpError } from "../utils/httpError";
 
 type UserRole = "Admin" | "Manager" | "User";
 
@@ -12,15 +13,13 @@ type UserRole = "Admin" | "Manager" | "User";
 export const authorizeRole = (...allowedRoles: UserRole[]) =>
   new Elysia({ name: "auth.role" })
     .use(authGuard)
-    .onBeforeHandle({ as: "scoped" }, ({ user, set }) => {
+    .onBeforeHandle({ as: "scoped" }, ({ user }) => {
       // Check if the user role is not in the allowed roles
       if (!user) {
-        set.status = 401;
-        return { error: "Unauthorized: No token provided" };
+        throw httpError(401, "Unauthorized: No token provided");
       }
 
       if (!allowedRoles.includes(user.user_role as UserRole)) {
-        set.status = 403;
-        return { error: "Forbidden: Insufficient permissions" };
+        throw httpError(403, "Forbidden: Insufficient permissions");
       }
     });

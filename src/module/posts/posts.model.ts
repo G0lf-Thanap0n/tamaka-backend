@@ -19,8 +19,8 @@ export const paramsPostId = t.Object({ id: t.String({ format: "uuid" }) });
 
 export type ParamsCategoryIdType = typeof paramsPostId.static;
 
-// ----------------------------- Body Model for GET ALL POSTS ROUTE 💪  -----------------------------
-export const postGetAllBodySchema = t.Object({
+// ----------------------------- Query Model for GET ALL POSTS ROUTE 💪  -----------------------------
+export const postGetAllQuerySchema = t.Object({
   limit: t.Optional(
     t.String({
       pattern: "^[0-9]+$",
@@ -35,7 +35,7 @@ export const postGetAllBodySchema = t.Object({
   ),
 });
 
-export type postGetAllBodyType = typeof postGetAllBodySchema.static;
+export type postGetAllQueryType = typeof postGetAllQuerySchema.static;
 // ----------------------------- Body Model for CREATE POST ROUTE 💪  -----------------------------
 const postCreateBodySchema = createInsertSchema(postsTable.posts, {
   post_title: (schema) => t.String({ ...schema, minLength: 1, maxLength: 200 }),

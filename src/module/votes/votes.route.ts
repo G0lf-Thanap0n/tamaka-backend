@@ -8,8 +8,19 @@ import {
   deleteVoteById,
 } from "./votes.controller";
 import { paramsPostId, createVoteBodySchema } from "./vote.model";
+import {
+  authErrors,
+  errorResponse,
+  jsonResponse,
+  ref,
+  secured,
+  serverError,
+} from "../../openapi/helpers";
 
-export const votesRoute = new Elysia({ prefix: "/api/votes" })
+export const votesRoute = new Elysia({
+  prefix: "/api/votes",
+  tags: ["Votes"],
+})
 
   // JWT Plugin for signing and verifying JWT tokens 🔑
   // Middleware Plugin to authenticate user and check active status for suspended 🔐
@@ -30,7 +41,24 @@ export const votesRoute = new Elysia({ prefix: "/api/votes" })
        * @description Get all votes of a single post by post id
        * @action User, Manager
        */
-      .get("/:id", getAllVotesById, { params: paramsPostId })
+      .get("/:id", getAllVotesById, {
+        params: paramsPostId,
+        detail: {
+          ...secured,
+          summary: "Get vote summary for a post",
+          description:
+            "Returns like/dislike counts and the authenticated user's own vote for a post. Requires the Manager or User role.",
+          responses: {
+            200: jsonResponse(
+              "Votes retrieved successfully",
+              ref("VotesSummaryResponse"),
+            ),
+            404: errorResponse("Vote not found"),
+            ...authErrors,
+            ...serverError,
+          },
+        },
+      })
 
       // --- CREATE VOTE BY ID ROUTE -----------------------------
       /**
@@ -41,6 +69,18 @@ export const votesRoute = new Elysia({ prefix: "/api/votes" })
       .post("/create/:id", createVoteById, {
         params: paramsPostId,
         body: createVoteBodySchema,
+        detail: {
+          ...secured,
+          summary: "Vote on a post",
+          description:
+            "Creates or updates the authenticated user's like/dislike vote on a post. Requires the Manager or User role.",
+          responses: {
+            200: jsonResponse("Vote saved successfully", ref("VoteResponse")),
+            404: errorResponse("Vote not found"),
+            ...authErrors,
+            ...serverError,
+          },
+        },
       })
 
       // --- DELETE VOTE BY ID ROUTE -----------------------------
@@ -49,5 +89,22 @@ export const votesRoute = new Elysia({ prefix: "/api/votes" })
        * @description Delete a votes of a single post by id
        * @action User, Manager
        */
-      .delete("/deleted/:id", deleteVoteById, { params: paramsPostId }),
+      .delete("/deleted/:id", deleteVoteById, {
+        params: paramsPostId,
+        detail: {
+          ...secured,
+          summary: "Remove a vote from a post",
+          description:
+            "Removes the authenticated user's vote from a post. Requires the Manager or User role.",
+          responses: {
+            200: jsonResponse(
+              "Vote removed successfully",
+              ref("VoteResponse"),
+            ),
+            404: errorResponse("Vote not found"),
+            ...authErrors,
+            ...serverError,
+          },
+        },
+      }),
   );

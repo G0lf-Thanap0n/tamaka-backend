@@ -1,47 +1,9 @@
 import Elysia from "elysia";
 import { html, Html } from "@elysiajs/html";
-import openapi from "@elysia/openapi";
 
-export const htmlPage = new Elysia()
-  .use(
-    openapi({
-      path: "/openapi",
-      documentation: {
-        info: {
-          title: "SMART-Goal API Documentation",
-          description: "API documentation for the SMART-Goal API",
-          version: "1.0.0",
-        },
-        tags: [
-          {
-            name: "Goals",
-            description: "Endpoints related to goals management",
-          },
-          {
-            name: "Users",
-            description: "Endpoints related to user management",
-          },
-        ],
-
-        servers: [
-          {
-            url: `http://localhost:${Bun.env.PORT}`,
-            description: "Development server",
-          },
-        ],
-        components: {
-          securitySchemes: {
-            bearerAuth: {
-              type: "http",
-              scheme: "bearer",
-            },
-          },
-        },
-      },
-    }),
-  )
-  .use(html())
-  .get("/", () => (
+export const htmlPage = new Elysia().use(html()).get(
+  "/",
+  () => (
     <html lang="en">
       <head>
         <title>Tamaka-Backend-Project</title>
@@ -65,4 +27,10 @@ export const htmlPage = new Elysia()
         </div>
       </body>
     </html>
-  ));
+  ),
+  {
+    detail: {
+      hide: true,
+    },
+  },
+);

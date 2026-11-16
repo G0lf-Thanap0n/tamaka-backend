@@ -13,13 +13,24 @@ import {
 } from "./posts.controller";
 import {
   paramsPostId,
-  postGetAllBodySchema,
   createPostBodySchema,
   updatePostBodySchema,
   suspendPostBodySchema,
+  postGetAllQuerySchema,
 } from "./posts.model";
+import {
+  authErrors,
+  errorResponse,
+  jsonResponse,
+  ref,
+  secured,
+  serverError,
+} from "../../openapi/helpers";
 
-export const postsRoute = new Elysia({ prefix: "/api/posts" })
+export const postsRoute = new Elysia({
+  prefix: "/api/posts",
+  tags: ["Posts"],
+})
 
   // ----------------------------- Public Routes -----------------------------
 
@@ -36,7 +47,17 @@ export const postsRoute = new Elysia({ prefix: "/api/posts" })
    */
   .get("/:id", getPostById, {
     params: paramsPostId,
-    query: postGetAllBodySchema,
+    detail: {
+      ...secured,
+      summary: "Get a post by id",
+      description: "Returns a single post. Requires authentication.",
+      responses: {
+        200: jsonResponse("Post found successfully", ref("PostResponse")),
+        404: errorResponse("Post not found"),
+        ...authErrors,
+        ...serverError,
+      },
+    },
   })
 
   // --- SUSPENDED POSTS BY ID ROUTE -----------------------------
@@ -45,10 +66,24 @@ export const postsRoute = new Elysia({ prefix: "/api/posts" })
    * @description Suspend a single posts by id for soft delete
    * @action User, Manager
    */
-
   .patch("/suspended/:id", suspendPostById, {
     params: paramsPostId,
     body: suspendPostBodySchema,
+    detail: {
+      ...secured,
+      summary: "Activate or suspend a post",
+      description:
+        "Soft-deletes or restores a post by setting `post_active`. Requires authentication.",
+      responses: {
+        200: jsonResponse(
+          "Post status updated successfully",
+          ref("SuspendPostResponse"),
+        ),
+        404: errorResponse("Post not found"),
+        ...authErrors,
+        ...serverError,
+      },
+    },
   })
 
   // ----------------------------- Admin Routes -----------------------------
@@ -65,7 +100,24 @@ export const postsRoute = new Elysia({ prefix: "/api/posts" })
        * @description Get all posts data except suspended post of a single user
        * @action Admin
        */
-      .get("/", getAllPostsAdmin)
+      .get("/", getAllPostsAdmin, {
+        query: postGetAllQuerySchema,
+        detail: {
+          ...secured,
+          summary: "List all posts (admin)",
+          description:
+            "Returns a cursor-paginated list of all posts, including suspended ones. Requires the Admin role.",
+          responses: {
+            200: jsonResponse(
+              "Posts retrieved successfully",
+              ref("PostsListResponse"),
+            ),
+            400: errorResponse("Invalid limit or cursor"),
+            ...authErrors,
+            ...serverError,
+          },
+        },
+      })
 
       // --- DELETE POST BY ID ROUTE -----------------------------
       /**
@@ -75,6 +127,21 @@ export const postsRoute = new Elysia({ prefix: "/api/posts" })
        */
       .delete("deleted/:id", deletePostById, {
         params: paramsPostId,
+        detail: {
+          ...secured,
+          summary: "Delete a post",
+          description:
+            "Permanently deletes a post by id. Requires the Admin role.",
+          responses: {
+            200: jsonResponse(
+              "Post deleted successfully",
+              ref("DeletePostResponse"),
+            ),
+            404: errorResponse("Post not found"),
+            ...authErrors,
+            ...serverError,
+          },
+        },
       }),
   )
 
@@ -92,7 +159,24 @@ export const postsRoute = new Elysia({ prefix: "/api/posts" })
        * @description Get all posts of a single user
        * @action User, Manager
        */
-      .get("/", getAllPosts)
+      .get("/", getAllPosts, {
+        query: postGetAllQuerySchema,
+        detail: {
+          ...secured,
+          summary: "List active posts",
+          description:
+            "Returns a cursor-paginated list of active posts. Requires the Manager or User role.",
+          responses: {
+            200: jsonResponse(
+              "Posts retrieved successfully",
+              ref("PostsListResponse"),
+            ),
+            400: errorResponse("Invalid limit or cursor"),
+            ...authErrors,
+            ...serverError,
+          },
+        },
+      })
 
       // --- CREATE POST ROUTE -----------------------------
       /**
@@ -102,6 +186,21 @@ export const postsRoute = new Elysia({ prefix: "/api/posts" })
        */
       .post("/create", createPost, {
         body: createPostBodySchema,
+        detail: {
+          ...secured,
+          summary: "Create a post",
+          description:
+            "Creates a new post authored by the authenticated user. Requires the Manager or User role.",
+          responses: {
+            201: jsonResponse(
+              "Post created successfully",
+              ref("CreatePostResponse"),
+            ),
+            400: errorResponse("Post creation failed"),
+            ...authErrors,
+            ...serverError,
+          },
+        },
       })
 
       // --- UPDATE POST ROUTE -----------------------------
@@ -113,5 +212,20 @@ export const postsRoute = new Elysia({ prefix: "/api/posts" })
       .patch("/update/:id", updatePost, {
         params: paramsPostId,
         body: updatePostBodySchema,
+        detail: {
+          ...secured,
+          summary: "Update a post",
+          description:
+            "Updates a post owned by the authenticated user. Requires the Manager or User role.",
+          responses: {
+            200: jsonResponse(
+              "Post updated successfully",
+              ref("UpdatePostResponse"),
+            ),
+            404: errorResponse("Post not found"),
+            ...authErrors,
+            ...serverError,
+          },
+        },
       }),
   );

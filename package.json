@@ -7,7 +7,8 @@
     "db:generate": "bun run drizzle-kit generate --config=config/drizzle.config.ts",
     "db:migrate": "bun run drizzle-kit migrate --config=config/drizzle.config.ts",
     "db:push": "bun run drizzle-kit push --config=config/drizzle.config.ts",
-    "db:studio": "bun run drizzle-kit studio --config=config/drizzle.config.ts"
+    "db:studio": "bun run drizzle-kit studio --config=config/drizzle.config.ts",
+    "openapi:generate": "bun run scripts/generate-openapi.ts"
   },
   "dependencies": {
     "@elysia/cors": "^1.4.2",
@@ -30,5 +31,6 @@
     "bun-types": "latest",
     "drizzle-kit": "^1.0.0-rc.4"
   },
-  "module": "src/index.js"
+  "module": "src/index.js",
+  "packageManager": "yarn@1.22.22+sha512:a6efb2f7906b721bba3d67d4aff083df04dad64c399707841b7acf00f6b133b7ac24255f2652fa22ae3534329dc6180534e98d17432037ff6fd140556e2bb3137e"
 }

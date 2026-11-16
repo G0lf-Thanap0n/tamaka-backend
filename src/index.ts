@@ -8,9 +8,15 @@ import { votesRoute } from "./module/votes/votes.route";
 import { categoriesRoute } from "./module/categories/categorires.route";
 import { commentsRoute } from "./module/comment/comment.route";
 import { htmlPage } from "../utils/landingPage";
+import { openapiPlugin } from "./openapi/config";
+import { isHttpError } from "../utils/httpError";
 
-const app = new Elysia()
+export const app = new Elysia()
 
+  // --- OpenAPI / Scalar documentation -----------------------------
+  .use(openapiPlugin)
+
+  // --- Security -----------------------------
   .use(
     rateLimit({
       scoping: "global", // global rate limiting
@@ -77,9 +83,23 @@ const app = new Elysia()
   // --- Landing Page -----------------------------
   .use(htmlPage)
 
+  // --- Error handling -----------------------------
+  .onError(({ error, set }) => {
+    // Turn explicit httpError(...) throws into a JSON error envelope while
+    // leaving Elysia's built-in validation / not-found errors untouched.
+    if (isHttpError(error)) {
+      set.status = error.status;
+      return { error: error.message };
+    }
+  })
+
   .listen(Bun.env.PORT || 3030);
+
 console.log(
-  `🦊 Elysia is running at ${app.server?.hostname}:${app.server?.port}`,
+  `🦊 Elysia is running at http://${app.server?.hostname}:${app.server?.port}`,
+);
+console.log(
+  `📚 API documentation at http://${app.server?.hostname}:${app.server?.port}/openapi`,
 );
 
 export type App = typeof app;
