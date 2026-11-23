@@ -1,5 +1,7 @@
 import { Context } from "elysia";
 import {
+  InvalidCategoryIdsError,
+  attachCategoriesToPostService,
   getAllPostsService,
   getPostByIdService,
   getAllPostsAdminService,
@@ -10,6 +12,7 @@ import {
 } from "./posts.service";
 import { AuthContext } from "../../../middleware/authuser";
 import {
+  attachCategoriesBodyType,
   createPostBodyType,
   updatePostBodyType,
   suspendPostBodyType,
@@ -242,6 +245,43 @@ export const createPost = async ({
 
     set.status = 500;
     return { error: "internal server error" };
+  }
+};
+
+// ----------------------------- ATTACH CATEGORIES TO POST ROUTE -----------------------------
+export const attachCategoriesToPost = async ({
+  user,
+  set,
+  params,
+  body,
+}: AuthContext & { body: attachCategoriesBodyType }) => {
+  try {
+    const result = await attachCategoriesToPostService(
+      user.user_id,
+      params.id,
+      body.category_ids,
+    );
+
+    if (!result) {
+      set.status = 404;
+      return { error: "Post not found" };
+    }
+
+    set.status = 200;
+    return {
+      success: true,
+      message: "Categories attached to post successfully",
+      data: result,
+    };
+  } catch (err) {
+    if (err instanceof InvalidCategoryIdsError) {
+      set.status = 400;
+      return { error: err.message };
+    }
+
+    console.error("Error attaching categories to post:", err);
+    set.status = 500;
+    return { error: "Internal server error" };
   }
 };
 

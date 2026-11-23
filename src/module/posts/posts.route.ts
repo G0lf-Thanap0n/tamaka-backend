@@ -4,6 +4,7 @@ import { authorizeRole } from "../../../middleware/authrole";
 import { authGuard } from "../../../middleware/authuser";
 import {
   createPost,
+  attachCategoriesToPost,
   deletePostById,
   getAllPosts,
   getPostById,
@@ -14,6 +15,7 @@ import {
 import {
   paramsPostId,
   createPostBodySchema,
+  attachCategoriesBodySchema,
   updatePostBodySchema,
   suspendPostBodySchema,
   postGetAllQuerySchema,
@@ -197,6 +199,28 @@ export const postsRoute = new Elysia({
               ref("CreatePostResponse"),
             ),
             400: errorResponse("Post creation failed"),
+            ...authErrors,
+            ...serverError,
+          },
+        },
+      })
+
+      // --- ATTACH CATEGORIES TO POST ROUTE -----------------------------
+      .post("/:id/categories", attachCategoriesToPost, {
+        params: paramsPostId,
+        body: attachCategoriesBodySchema,
+        detail: {
+          ...secured,
+          summary: "Attach categories to a post",
+          description:
+            "Attaches existing categories to a post owned by the authenticated user. Repeating an attachment is safe.",
+          responses: {
+            200: jsonResponse(
+              "Categories attached to post successfully",
+              ref("AttachCategoriesToPostResponse"),
+            ),
+            400: errorResponse("One or more categories were not found"),
+            404: errorResponse("Post not found"),
             ...authErrors,
             ...serverError,
           },

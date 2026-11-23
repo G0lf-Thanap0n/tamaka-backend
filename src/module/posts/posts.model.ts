@@ -1,6 +1,7 @@
 import { t } from "elysia";
 import { createInsertSchema } from "drizzle-typebox";
 import { postsTable } from "../../../db/schema/posts.schema";
+import { categoriesTable } from "../../../db/schema/categories.schema";
 
 // ----------------------------- Params User ID Model for Dynamic Route 🕒 -----------------------------
 export const paramsUserId = t.Object({ id: t.String() });
@@ -49,6 +50,16 @@ export const createPostBodySchema = t.Pick(postCreateBodySchema, [
 ]);
 
 export type createPostBodyType = typeof createPostBodySchema.static;
+
+// ----------------------------- Body Model for ATTACH CATEGORIES ROUTE 💪 -----------------------------
+export const attachCategoriesBodySchema = t.Object({
+  category_ids: t.Array(t.String({ format: "uuid" }), {
+    minItems: 1,
+    uniqueItems: true,
+  }),
+});
+
+export type attachCategoriesBodyType = typeof attachCategoriesBodySchema.static;
 
 // ----------------------------- Body Model for UPDATE ROUTE 💪  -----------------------------
 export const postUpdateBodySchema = createInsertSchema(postsTable.posts, {

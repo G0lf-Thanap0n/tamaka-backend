@@ -129,6 +129,27 @@ export const createPostQuery = async (data: NewPost) => {
   return post;
 };
 
+// ---------------- attachCategoriesToPostQuery ----------------
+export const attachCategoriesToPostQuery = async (
+  post_id: string,
+  category_ids: string[],
+) => {
+  await db
+    .insert(postCategories)
+    .values(category_ids.map((category_id) => ({ post_id, category_id })))
+    .onConflictDoNothing();
+};
+
+// ---------------- findCategoryIdsQuery ----------------
+export const findCategoryIdsQuery = async (category_ids: string[]) => {
+  const rows = await db
+    .select({ category_id: categories.category_id })
+    .from(categories)
+    .where(inArray(categories.category_id, category_ids));
+
+  return rows.map((row) => row.category_id);
+};
+
 // ---------------- updatePost query ----------------
 /**
  * @controller updatePost

@@ -4,12 +4,20 @@ import {
   getAllPostsAdminQuery,
   findPostByIdQuery,
   createPostQuery,
+  attachCategoriesToPostQuery,
+  findCategoryIdsQuery,
   updatePostQuery,
   suspendPostByIdQuery,
   deletePostByIdQuery,
 } from "../../../db/schema/queries/posts.query";
 
 // ----------------------------- PostAlreadyExistsError -----------------------------
+export class InvalidCategoryIdsError extends Error {
+  constructor() {
+    super("One or more categories were not found");
+    this.name = "InvalidCategoryIdsError";
+  }
+}
 
 // --- getAllPostsService service ----------------
 export const getAllPostsService = async (
@@ -41,6 +49,29 @@ export const getPostByIdService = async (post_id: string) => {
 // --- createPostService service ----------------
 export const createPostService = async (data: NewPost) => {
   return await createPostQuery(data);
+};
+
+// --- attachCategoriesToPostService ----------------
+export const attachCategoriesToPostService = async (
+  user_id: string,
+  post_id: string,
+  category_ids: string[],
+) => {
+  const post = await findPostByIdQuery(post_id);
+
+  if (!post || post.user_id !== user_id) {
+    return null;
+  }
+
+  const existingCategoryIds = await findCategoryIdsQuery(category_ids);
+
+  if (existingCategoryIds.length !== category_ids.length) {
+    throw new InvalidCategoryIdsError();
+  }
+
+  await attachCategoriesToPostQuery(post_id, category_ids);
+
+  return { post_id, category_ids };
 };
 
 // --- updatePostService service ----------------

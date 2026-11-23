@@ -50,6 +50,21 @@ export const postSchemas = {
     ["success", "message", "data"],
   ),
 
+  AttachCategoriesToPostResponse: obj(
+    {
+      success: { type: "boolean", example: true },
+      message: { type: "string" },
+      data: obj(
+        {
+          post_id: uuid(),
+          category_ids: arrayOf(uuid()),
+        },
+        ["post_id", "category_ids"],
+      ),
+    },
+    ["success", "message", "data"],
+  ),
+
   UpdatedPost: obj(
     {
       post_id: uuid(),
