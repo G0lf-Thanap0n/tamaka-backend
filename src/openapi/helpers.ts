@@ -20,6 +20,14 @@ export const jsonResponse = (
 export const errorResponse = (description: string): OpenAPIV3.ResponseObject =>
   jsonResponse(description, ref("ErrorResponse"));
 
+/** Document a `Set-Cookie` response header (e.g. auth cookies being set/cleared). */
+export const setCookieHeader = (
+  description: string,
+): OpenAPIV3.HeaderObject => ({
+  description,
+  schema: { type: "string" },
+});
+
 /** Security requirement for endpoints that require the httpOnly `access_token` cookie. */
 export const secured: { security: OpenAPIV3.SecurityRequirementObject[] } = {
   security: [{ cookieAuth: [] }],

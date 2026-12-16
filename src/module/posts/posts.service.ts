@@ -1,5 +1,6 @@
 import { NewPost } from "../../../db/schema/queries/posts.query";
 import {
+  getMemberFeedQuery,
   getAllPostsQuery,
   getAllPostsAdminQuery,
   findPostByIdQuery,
@@ -18,6 +19,19 @@ export class InvalidCategoryIdsError extends Error {
     this.name = "InvalidCategoryIdsError";
   }
 }
+
+export const getMemberFeedService = async (
+  user_id: string,
+  cursor?: {
+    created_at: Date;
+    post_id: string;
+  },
+  limit = 10,
+  search?: string,
+  authorId?: string,
+) => {
+  return await getMemberFeedQuery(user_id, cursor, limit, search, authorId);
+};
 
 // --- getAllPostsService service ----------------
 export const getAllPostsService = async (

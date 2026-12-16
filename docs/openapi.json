@@ -51,6 +51,12 @@
         "in": "cookie",
         "name": "access_token",
         "description": "JWT access token issued by `/api/users/signup` or `/api/users/login` and stored in an httpOnly cookie."
+      },
+      "refreshCookieAuth": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "refresh_token",
+        "description": "Rotating refresh token issued at signup/login. Exchange it at `/api/users/refresh` to obtain a new access token."
       }
     },
     "schemas": {
@@ -201,6 +207,58 @@
           "updated_at"
         ]
       },
+      "ProfileUser": {
+        "type": "object",
+        "description": "Authenticated user's profile as returned by the current-user query",
+        "properties": {
+          "user_username": {
+            "type": "string",
+            "maxLength": 50
+          },
+          "user_name": {
+            "type": "string",
+            "maxLength": 50
+          },
+          "user_surname": {
+            "type": "string",
+            "maxLength": 50
+          },
+          "user_image": {
+            "type": "string",
+            "nullable": true
+          },
+          "user_role": {
+            "type": "string",
+            "enum": [
+              "User",
+              "Manager",
+              "Admin"
+            ]
+          },
+          "user_department": {
+            "type": "string",
+            "enum": [
+              "สำนักปลัด",
+              "สาธารณสุข",
+              "กองคลัง",
+              "งานป้องกันภัย"
+            ]
+          },
+          "user_active": {
+            "type": "boolean",
+            "description": "Whether the user account is active"
+          }
+        },
+        "required": [
+          "user_username",
+          "user_name",
+          "user_surname",
+          "user_image",
+          "user_role",
+          "user_department",
+          "user_active"
+        ]
+      },
       "AuthUser": {
         "type": "object",
         "properties": {
@@ -210,6 +268,16 @@
           },
           "username": {
             "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "surname": {
+            "type": "string"
+          },
+          "image": {
+            "type": "string",
+            "nullable": true
           },
           "role": {
             "type": "string",
@@ -235,6 +303,9 @@
         "required": [
           "id",
           "username",
+          "name",
+          "surname",
+          "image",
           "role",
           "department",
           "active"
@@ -276,6 +347,59 @@
           "message": {
             "type": "string",
             "example": "login successful"
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "accessToken": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "accessToken"
+            ]
+          },
+          "user": {
+            "$ref": "#/components/schemas/AuthUser"
+          }
+        },
+        "required": [
+          "success",
+          "message",
+          "data",
+          "user"
+        ]
+      },
+      "CurrentSessionResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "message": {
+            "type": "string"
+          },
+          "user": {
+            "$ref": "#/components/schemas/ProfileUser"
+          }
+        },
+        "required": [
+          "success",
+          "message",
+          "user"
+        ]
+      },
+      "RefreshResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "message": {
+            "type": "string",
+            "example": "Token refreshed successfully"
           },
           "data": {
             "type": "object",
@@ -845,6 +969,177 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/Post"
+            }
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/CursorPagination"
+          }
+        },
+        "required": [
+          "success",
+          "message",
+          "data",
+          "pagination"
+        ]
+      },
+      "MemberFeedAuthor": {
+        "type": "object",
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "user_name": {
+            "type": "string",
+            "maxLength": 50
+          },
+          "user_surname": {
+            "type": "string",
+            "maxLength": 50
+          },
+          "user_username": {
+            "type": "string",
+            "maxLength": 50
+          },
+          "user_department": {
+            "type": "string",
+            "enum": [
+              "สำนักปลัด",
+              "สาธารณสุข",
+              "กองคลัง",
+              "งานป้องกันภัย"
+            ]
+          },
+          "user_image": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "user_id",
+          "user_name",
+          "user_surname",
+          "user_username",
+          "user_department",
+          "user_image"
+        ]
+      },
+      "MemberFeedCategory": {
+        "type": "object",
+        "properties": {
+          "category_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "category_name": {
+            "type": "string",
+            "maxLength": 50
+          }
+        },
+        "required": [
+          "category_id",
+          "category_name"
+        ]
+      },
+      "MemberFeedEngagement": {
+        "type": "object",
+        "properties": {
+          "likeCount": {
+            "type": "integer"
+          },
+          "dislikeCount": {
+            "type": "integer"
+          },
+          "commentCount": {
+            "type": "integer"
+          },
+          "userVote": {
+            "type": "string",
+            "enum": [
+              "like",
+              "dislike"
+            ],
+            "nullable": true
+          }
+        },
+        "required": [
+          "likeCount",
+          "dislikeCount",
+          "commentCount",
+          "userVote"
+        ]
+      },
+      "MemberFeedPost": {
+        "type": "object",
+        "properties": {
+          "post_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Author user id"
+          },
+          "post_title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "post_description": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "post_active": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "author": {
+            "$ref": "#/components/schemas/MemberFeedAuthor"
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MemberFeedCategory"
+            }
+          },
+          "engagement": {
+            "$ref": "#/components/schemas/MemberFeedEngagement"
+          }
+        },
+        "required": [
+          "post_id",
+          "user_id",
+          "post_title",
+          "post_description",
+          "post_active",
+          "created_at",
+          "updated_at",
+          "author",
+          "categories",
+          "engagement"
+        ]
+      },
+      "MemberPostsListResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MemberFeedPost"
             }
           },
           "pagination": {
@@ -1508,7 +1803,7 @@
         ],
         "security": [],
         "summary": "Create a new user account",
-        "description": "Registers a new user, hashes the password and returns a JWT access token.",
+        "description": "Registers a new user, hashes the password, sets the httpOnly `access_token` and `refresh_token` cookies and returns a JWT access token.",
         "responses": {
           "201": {
             "description": "User created successfully",
@@ -1516,6 +1811,14 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SignupResponse"
+                }
+              }
+            },
+            "headers": {
+              "Set-Cookie": {
+                "description": "Sets the httpOnly `access_token` and `refresh_token` cookies.",
+                "schema": {
+                  "type": "string"
                 }
               }
             }
@@ -1551,6 +1854,24 @@
             }
           }
         },
+        "parameters": [
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "refresh_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -1695,7 +2016,7 @@
         ],
         "security": [],
         "summary": "Log in",
-        "description": "Verifies credentials, sets the httpOnly `access_token` cookie and returns a JWT access token.",
+        "description": "Verifies credentials, sets the httpOnly `access_token` and `refresh_token` cookies and returns a JWT access token.",
         "responses": {
           "200": {
             "description": "Login successful",
@@ -1703,6 +2024,14 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/LoginResponse"
+                }
+              }
+            },
+            "headers": {
+              "Set-Cookie": {
+                "description": "Sets the httpOnly `access_token` (15 minutes) and `refresh_token` (7 days) cookies.",
+                "schema": {
+                  "type": "string"
                 }
               }
             }
@@ -1799,6 +2128,164 @@
         "operationId": "postApiUsersLogin"
       }
     },
+    "/api/users/refresh": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "security": [
+          {
+            "refreshCookieAuth": []
+          }
+        ],
+        "summary": "Refresh the session",
+        "description": "Rotates the httpOnly `refresh_token` cookie, revokes the previous token and issues a new 15-minute `access_token`. A reused refresh token revokes the whole session.",
+        "responses": {
+          "200": {
+            "description": "Token refreshed successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefreshResponse"
+                }
+              }
+            },
+            "headers": {
+              "Set-Cookie": {
+                "description": "Sets a new httpOnly `access_token` and rotates the `refresh_token` cookie.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized: missing, invalid, expired or reused refresh token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden: user account is inactive",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "refresh_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "operationId": "postApiUsersRefresh"
+      }
+    },
+    "/api/users/me": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "summary": "Get the current authenticated user",
+        "description": "Returns the authenticated user's profile (snake_case profile fields) resolved from the httpOnly `access_token` cookie.",
+        "responses": {
+          "200": {
+            "description": "Current user retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrentSessionResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized: missing, invalid or expired access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden: insufficient permissions or inactive account",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "User not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "refresh_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "operationId": "getApiUsersMe"
+      }
+    },
     "/api/users/logout": {
       "post": {
         "tags": [
@@ -1810,7 +2297,7 @@
           }
         ],
         "summary": "Log out",
-        "description": "Marks the user offline and clears the `access_token` cookie.",
+        "description": "Revokes the current refresh-token session, marks the user offline and clears the `access_token` and `refresh_token` cookies.",
         "responses": {
           "200": {
             "description": "Logout successful",
@@ -1818,6 +2305,14 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SuccessMessage"
+                }
+              }
+            },
+            "headers": {
+              "Set-Cookie": {
+                "description": "Clears the httpOnly `access_token` and `refresh_token` cookies.",
+                "schema": {
+                  "type": "string"
                 }
               }
             }
@@ -1856,6 +2351,14 @@
         "parameters": [
           {
             "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "refresh_token",
             "in": "cookie",
             "required": false,
             "schema": {
@@ -1943,6 +2446,14 @@
           },
           {
             "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "refresh_token",
             "in": "cookie",
             "required": false,
             "schema": {
@@ -2388,6 +2899,14 @@
           },
           {
             "name": "access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "refresh_token",
             "in": "cookie",
             "required": false,
             "schema": {
@@ -3143,7 +3662,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PostsListResponse"
+                  "$ref": "#/components/schemas/MemberPostsListResponse"
                 }
               }
             }
@@ -3207,6 +3726,26 @@
             "schema": {
               "minLength": 1,
               "description": "Cursor for get next post",
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "maxLength": 200,
+              "description": "Search post title or description",
+              "type": "string"
+            }
+          },
+          {
+            "name": "author_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "description": "Only return posts created by this user",
               "type": "string"
             }
           }
@@ -3303,7 +3842,7 @@
           }
         ],
         "summary": "List active posts",
-        "description": "Returns a cursor-paginated list of active posts. Requires the Manager or User role.",
+        "description": "Returns a cursor-paginated list of active posts. Pass `author_id` to list only the posts created by that user. Requires the Manager or User role.",
         "responses": {
           "200": {
             "description": "Posts retrieved successfully",
@@ -3374,6 +3913,26 @@
             "schema": {
               "minLength": 1,
               "description": "Cursor for get next post",
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "maxLength": 200,
+              "description": "Search post title or description",
+              "type": "string"
+            }
+          },
+          {
+            "name": "author_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "description": "Only return posts created by this user",
               "type": "string"
             }
           }

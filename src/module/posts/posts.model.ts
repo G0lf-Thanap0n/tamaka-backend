@@ -34,6 +34,18 @@ export const postGetAllQuerySchema = t.Object({
       description: "Cursor for get next post",
     }),
   ),
+  search: t.Optional(
+    t.String({
+      maxLength: 200,
+      description: "Search post title or description",
+    }),
+  ),
+  author_id: t.Optional(
+    t.String({
+      format: "uuid",
+      description: "Only return posts created by this user",
+    }),
+  ),
 });
 
 export type postGetAllQueryType = typeof postGetAllQuerySchema.static;

@@ -73,6 +73,13 @@ export const openapiPlugin = openapi({
           description:
             "JWT access token issued by `/api/users/signup` or `/api/users/login` and stored in an httpOnly cookie.",
         },
+        refreshCookieAuth: {
+          type: "apiKey",
+          in: "cookie",
+          name: "refresh_token",
+          description:
+            "Rotating refresh token issued at signup/login. Exchange it at `/api/users/refresh` to obtain a new access token.",
+        },
       },
       schemas: openApiSchemas,
     },

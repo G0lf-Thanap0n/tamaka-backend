@@ -112,7 +112,7 @@ export const postsRoute = new Elysia({
           responses: {
             200: jsonResponse(
               "Posts retrieved successfully",
-              ref("PostsListResponse"),
+              ref("MemberPostsListResponse"),
             ),
             400: errorResponse("Invalid limit or cursor"),
             ...authErrors,
@@ -167,7 +167,7 @@ export const postsRoute = new Elysia({
           ...secured,
           summary: "List active posts",
           description:
-            "Returns a cursor-paginated list of active posts. Requires the Manager or User role.",
+            "Returns a cursor-paginated list of active posts. Pass `author_id` to list only the posts created by that user. Requires the Manager or User role.",
           responses: {
             200: jsonResponse(
               "Posts retrieved successfully",
@@ -206,6 +206,11 @@ export const postsRoute = new Elysia({
       })
 
       // --- ATTACH CATEGORIES TO POST ROUTE -----------------------------
+      /**
+       * @route /api/posts/member/:id/categories
+       * @description Attach existing categories to a post
+       * @action User, Manager
+       */
       .post("/:id/categories", attachCategoriesToPost, {
         params: paramsPostId,
         body: attachCategoriesBodySchema,

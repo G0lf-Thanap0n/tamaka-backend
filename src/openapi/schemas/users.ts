@@ -47,10 +47,41 @@ export const userSchemas = {
     "Public user record (password is never exposed)",
   ),
 
+  ProfileUser: obj(
+    {
+      user_username: { type: "string", maxLength: 50 },
+      user_name: { type: "string", maxLength: 50 },
+      user_surname: { type: "string", maxLength: 50 },
+      user_image: nullableString,
+      user_role: { type: "string", enum: ["User", "Manager", "Admin"] },
+      user_department: {
+        type: "string",
+        enum: ["สำนักปลัด", "สาธารณสุข", "กองคลัง", "งานป้องกันภัย"],
+      },
+      user_active: {
+        type: "boolean",
+        description: "Whether the user account is active",
+      },
+    },
+    [
+      "user_username",
+      "user_name",
+      "user_surname",
+      "user_image",
+      "user_role",
+      "user_department",
+      "user_active",
+    ],
+    "Authenticated user's profile as returned by the current-user query",
+  ),
+
   AuthUser: obj(
     {
       id: uuid(),
       username: { type: "string" },
+      name: { type: "string" },
+      surname: { type: "string" },
+      image: nullableString,
       role: { type: "string", enum: ["User", "Manager", "Admin"] },
       department: {
         type: "string",
@@ -58,7 +89,7 @@ export const userSchemas = {
       },
       active: { type: "boolean" },
     },
-    ["id", "username", "role", "department", "active"],
+    ["id", "username", "name", "surname", "image", "role", "department", "active"],
   ),
 
   SignupResponse: obj(
@@ -78,6 +109,25 @@ export const userSchemas = {
     {
       success: { type: "boolean", example: true },
       message: { type: "string", example: "login successful" },
+      data: obj({ accessToken: { type: "string" } }, ["accessToken"]),
+      user: ref("AuthUser"),
+    },
+    ["success", "message", "data", "user"],
+  ),
+
+  CurrentSessionResponse: obj(
+    {
+      success: { type: "boolean", example: true },
+      message: { type: "string" },
+      user: ref("ProfileUser"),
+    },
+    ["success", "message", "user"],
+  ),
+
+  RefreshResponse: obj(
+    {
+      success: { type: "boolean", example: true },
+      message: { type: "string", example: "Token refreshed successfully" },
       data: obj({ accessToken: { type: "string" } }, ["accessToken"]),
       user: ref("AuthUser"),
     },

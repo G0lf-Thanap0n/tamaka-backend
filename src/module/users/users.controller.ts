@@ -8,6 +8,10 @@ import {
   registerUserSerivce,
   suspendUserService,
   deleteUserService,
+  revokeRefreshTokenService,
+  issueRefreshTokenService,
+  rotateRefreshTokenService,
+  findUserProfileByIdService,
 } from "./users.service";
 import {
   LoginUserBodyType,
@@ -18,6 +22,11 @@ import {
 import { updateUserStatusQuery } from "../../../db/schema/queries/users.query";
 import { JWTContext } from "../../../utils/jwtplugin";
 import { AuthContext } from "../../../middleware/authuser";
+import {
+  getAccessTokenCookieOptions,
+  mapAuthUser,
+} from "../../../utils/auth-contract";
+import { refreshCookieOptions } from "../../../utils/refreshtoken";
 
 // ---------------- SIGNUP USER CONTROLLER ----------------
 /**
@@ -29,6 +38,7 @@ export const signupUser = async ({
   body,
   set,
   jwt,
+  cookie: { access_token, refresh_token },
 }: Context<{ body: SignupUserBodyType }> & JWTContext) => {
   try {
     // validate params by validation params model in route
@@ -62,6 +72,15 @@ export const signupUser = async ({
       return { error: "Unauthorized: Invalid token" };
     }
 
+    access_token.set({
+      value: token,
+      ...getAccessTokenCookieOptions(Bun.env.NODE_ENV),
+    });
+
+    // issue a refresh token so new accounts can rotate sessions too
+    const refreshToken = await issueRefreshTokenService(user.user_id);
+    refresh_token.set({ ...refreshCookieOptions, value: refreshToken });
+
     // set user status to true
     user.user_status = true;
 
@@ -75,6 +94,28 @@ export const signupUser = async ({
   }
 };
 
+// ---------------- GET CURRENT USER CONTROLLER ----------------
+/**
+ * @api [get] /api/users/me
+ * @description Return the authenticated session user
+ * @action authentication
+ */
+export const getCurrentUser = async ({ user, set }: AuthContext) => {
+  const currentUser = await findUserProfileByIdService(user.user_id);
+
+  if (!currentUser) {
+    set.status = 404;
+    return { error: "User not found" };
+  }
+
+  set.status = 200;
+  return {
+    success: true,
+    message: "Current user retrieved successfully",
+    user: currentUser,
+  };
+};
+
 // ---------------- LOGIN USER CONTROLLER ----------------
 /**
  * @api [post] /api/users/login
@@ -84,7 +125,7 @@ export const signupUser = async ({
 export const loginUser = async ({
   set,
   body,
-  cookie: { access_token },
+  cookie: { access_token, refresh_token },
   jwt,
 }: Context<{ body: LoginUserBodyType }> & JWTContext) => {
   try {
@@ -120,26 +161,26 @@ export const loginUser = async ({
     /**
      * Set cookie stateful for production
      */
-    // access_token.set({
-    //   value: accessToken,
-    //   httpOnly: true,
-    //   maxAge: 15 * 60,
-    //   secure: true,
-    //   sameSite: "none",
-    //   path: "/",
-    // });
+    access_token.set({
+      value: accessToken,
+      httpOnly: true,
+      maxAge: 15 * 60,
+      secure: true,
+      sameSite: "none",
+      path: "/",
+    });
+
+    // refresk token cookie
+    const refreshToken = await issueRefreshTokenService(user.user_id);
+    refresh_token.set({ ...refreshCookieOptions, value: refreshToken });
 
     /**
      * Set cookie stateful for testing in localhost
      */
-    access_token.set({
-      value: accessToken,
-      httpOnly: true,
-      maxAge: 15 * 60 * 1000,
-      secure: true,
-      sameSite: "lax",
-      path: "/",
-    });
+    // access_token.set({
+    //   value: accessToken,
+    //   ...getAccessTokenCookieOptions(Bun.env.NODE_ENV),
+    // });
 
     // set user status to true
     await updateUserStatusQuery(user.user_id, true);
@@ -149,16 +190,72 @@ export const loginUser = async ({
       success: true,
       message: "login successful",
       data: { accessToken },
-      user: {
-        id: user.user_id,
-        username: user.user_username,
-        role: user.user_role,
-        department: user.user_department,
-        active: user.user_active,
-      },
+      user: mapAuthUser(user),
     };
   } catch (err) {
     console.error("Error during login", err);
+
+    set.status = 500;
+    return { error: "Internal server error" };
+  }
+};
+
+// ---------------- REFRESH TOKEN CONTROLLER ----------------
+/**
+ * @api [post] /api/users/refresh
+ * @description Rotate the refresh token and issue a new access token
+ * @action refresh
+ * */
+export const refreshUser = async ({
+  set,
+  cookie: { access_token, refresh_token },
+  jwt,
+}: Context & JWTContext) => {
+  try {
+    const raw = refresh_token.value;
+    if (typeof raw !== "string" || !raw) {
+      set.status = 401;
+      return { error: "Unauthorized: No refresh token provided" };
+    }
+
+    const result = await rotateRefreshTokenService(raw);
+
+    if (!result.ok) {
+      refresh_token.set({ ...refreshCookieOptions, value: "", maxAge: 0 });
+      set.status = result.reason === "inactive" ? 403 : 401;
+
+      const messages = {
+        invalid: "Unauthorized: Invalid refresh token",
+        expired: "Unauthorized: Refresh token expired",
+        reused: "Unauthorized: Refresh token already used",
+        inactive: "Forbidden: User account is inactive",
+      } as const;
+
+      return { error: messages[result.reason] };
+    }
+
+    const accessToken = await jwt.sign({
+      sub: result.user.user_id,
+      username: result.user.user_username,
+      role: result.user.user_role,
+      exp: Math.floor(Date.now() / 1000) + 15 * 60,
+    });
+
+    access_token.set({
+      value: accessToken,
+      ...getAccessTokenCookieOptions(Bun.env.NODE_ENV),
+    });
+    refresh_token.set({ ...refreshCookieOptions, value: result.refreshToken });
+
+    set.status = 200;
+    return {
+      success: true,
+      message: "Token refreshed successfully",
+      data: { accessToken },
+      user: mapAuthUser(result.user),
+    };
+  } catch (err) {
+    console.error("Error during refresh", err);
 
     set.status = 500;
     return { error: "Internal server error" };
@@ -289,14 +386,27 @@ export const updateUser = async ({
  * */
 export const logoutUser = async ({
   set,
-  cookie: { access_token },
+  cookie: { access_token, refresh_token },
   user,
 }: AuthContext) => {
   try {
-    await updateUserStatusQuery(user.user_id, false);
+    // revoke refresh token
+    const raw = refresh_token.value;
+    if (typeof raw === "string" && raw) await revokeRefreshTokenService(raw);
+    refresh_token.set({ ...refreshCookieOptions, value: "", maxAge: 0 });
 
     // remove cookie
     access_token.remove();
+
+    await updateUserStatusQuery(user.user_id, false);
+
+    // remove both cookie (use the same path in set)
+    // refresh_token.set({ ...refreshCookieOptions, value: "", maxAge: 0 });
+    // access_token.set({
+    //   ...getAccessTokenCookieOptions(Bun.env.NODE_ENV),
+    //   value: "",
+    //   maxAge: 0,
+    // });
 
     set.status = 200;
     return { success: true, message: "Logout successful (Cookie removed!)" };

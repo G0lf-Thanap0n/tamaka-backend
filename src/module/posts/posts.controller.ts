@@ -1,6 +1,7 @@
 import { Context } from "elysia";
 import {
   InvalidCategoryIdsError,
+  getMemberFeedService,
   attachCategoriesToPostService,
   getAllPostsService,
   getPostByIdService,
@@ -10,6 +11,7 @@ import {
   suspendPostService,
   deletePostService,
 } from "./posts.service";
+import { normalizePostSearch } from "../../../utils/post-search";
 import { AuthContext } from "../../../middleware/authuser";
 import {
   attachCategoriesBodyType,
@@ -24,7 +26,7 @@ import {
  * @description Get all posts of a single user
  * @action Public
  */
-export const getAllPosts = async ({ query, set }: Context) => {
+export const getAllPosts = async ({ query, set, user }: AuthContext) => {
   try {
     // default limit is 10
     const limit = Number(query.limit ?? 10);
@@ -76,7 +78,13 @@ export const getAllPosts = async ({ query, set }: Context) => {
     }
 
     // get all posts
-    const result = await getAllPostsService(cursor, limit);
+    const result = await getMemberFeedService(
+      user.user_id,
+      cursor,
+      limit,
+      normalizePostSearch(query.search),
+      query.author_id,
+    );
 
     const nextCursor = result.nextCursor
       ? btoa(
@@ -249,6 +257,11 @@ export const createPost = async ({
 };
 
 // ----------------------------- ATTACH CATEGORIES TO POST ROUTE -----------------------------
+/**
+ * @route [POST] /api/posts/member/:id/categories
+ * @description Attach existing categories to a post
+ * @action User, Manager
+ */
 export const attachCategoriesToPost = async ({
   user,
   set,

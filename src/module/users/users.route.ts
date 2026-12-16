@@ -2,8 +2,10 @@ import Elysia from "elysia";
 import {
   signupUser,
   loginUser,
+  refreshUser,
   getAllusers,
   getUserById,
+  getCurrentUser,
   logoutUser,
   updateUser,
   deleteUser,
@@ -38,6 +40,7 @@ import {
   ref,
   secured,
   serverError,
+  setCookieHeader,
 } from "../../openapi/helpers";
 
 export const usersRoute = new Elysia({
@@ -58,14 +61,22 @@ export const usersRoute = new Elysia({
    */
   .post("/signup", signupUser, {
     body: SignupUserBodySchema,
+    cookie: userCookie,
     detail: {
       ...publicRoute,
       tags: ["Auth"],
       summary: "Create a new user account",
       description:
-        "Registers a new user, hashes the password and returns a JWT access token.",
+        "Registers a new user, hashes the password, sets the httpOnly `access_token` and `refresh_token` cookies and returns a JWT access token.",
       responses: {
-        201: jsonResponse("User created successfully", ref("SignupResponse")),
+        201: {
+          ...jsonResponse("User created successfully", ref("SignupResponse")),
+          headers: {
+            "Set-Cookie": setCookieHeader(
+              "Sets the httpOnly `access_token` and `refresh_token` cookies.",
+            ),
+          },
+        },
         400: errorResponse("User creation failed"),
         409: errorResponse("Username already exists"),
         ...serverError,
@@ -87,10 +98,52 @@ export const usersRoute = new Elysia({
       tags: ["Auth"],
       summary: "Log in",
       description:
-        "Verifies credentials, sets the httpOnly `access_token` cookie and returns a JWT access token.",
+        "Verifies credentials, sets the httpOnly `access_token` and `refresh_token` cookies and returns a JWT access token.",
       responses: {
-        200: jsonResponse("Login successful", ref("LoginResponse")),
+        200: {
+          ...jsonResponse("Login successful", ref("LoginResponse")),
+          headers: {
+            "Set-Cookie": setCookieHeader(
+              "Sets the httpOnly `access_token` (15 minutes) and `refresh_token` (7 days) cookies.",
+            ),
+          },
+        },
         401: errorResponse("Invalid username or password"),
+        ...serverError,
+      },
+    },
+  })
+
+  // --- REFRESH TOKEN ROUTE -----------------------------
+  /**
+   * @route /api/users/refresh
+   * @description Rotate the refresh token and issue a new access token
+   * @action refresh cookie
+   */
+  .post("/refresh", refreshUser, {
+    cookie: userCookie,
+    detail: {
+      security: [{ refreshCookieAuth: [] }],
+      tags: ["Auth"],
+      summary: "Refresh the session",
+      description:
+        "Rotates the httpOnly `refresh_token` cookie, revokes the previous token and issues a new 15-minute `access_token`. A reused refresh token revokes the whole session.",
+      responses: {
+        200: {
+          ...jsonResponse(
+            "Token refreshed successfully",
+            ref("RefreshResponse"),
+          ),
+          headers: {
+            "Set-Cookie": setCookieHeader(
+              "Sets a new httpOnly `access_token` and rotates the `refresh_token` cookie.",
+            ),
+          },
+        },
+        401: errorResponse(
+          "Unauthorized: missing, invalid, expired or reused refresh token",
+        ),
+        403: errorResponse("Forbidden: user account is inactive"),
         ...serverError,
       },
     },
@@ -98,6 +151,31 @@ export const usersRoute = new Elysia({
 
   // Middleware Plugin to authenticate user and check active status for suspended 🔐
   .use(authGuard)
+
+  // --- GET CURRENT USER ROUTE -----------------------------
+  /**
+   * @route /api/users/me
+   * @description Get the current authenticated user
+   * @action public + authentication
+   */
+  .get("/me", getCurrentUser, {
+    cookie: userCookie,
+    detail: {
+      ...secured,
+      tags: ["Auth"],
+      summary: "Get the current authenticated user",
+      description:
+        "Returns the authenticated user's profile (snake_case profile fields) resolved from the httpOnly `access_token` cookie.",
+      responses: {
+        200: jsonResponse(
+          "Current user retrieved successfully",
+          ref("CurrentSessionResponse"),
+        ),
+        404: errorResponse("User not found"),
+        ...authErrors,
+      },
+    },
+  })
 
   // --- LOGOUT ROUTE -----------------------------
   /**
@@ -112,9 +190,16 @@ export const usersRoute = new Elysia({
       tags: ["Auth"],
       summary: "Log out",
       description:
-        "Marks the user offline and clears the `access_token` cookie.",
+        "Revokes the current refresh-token session, marks the user offline and clears the `access_token` and `refresh_token` cookies.",
       responses: {
-        200: jsonResponse("Logout successful", ref("SuccessMessage")),
+        200: {
+          ...jsonResponse("Logout successful", ref("SuccessMessage")),
+          headers: {
+            "Set-Cookie": setCookieHeader(
+              "Clears the httpOnly `access_token` and `refresh_token` cookies.",
+            ),
+          },
+        },
         ...authErrors,
         ...serverError,
       },
@@ -209,8 +294,7 @@ export const usersRoute = new Elysia({
         detail: {
           ...secured,
           summary: "Delete a user",
-          description:
-            "Permanently deletes a user. Requires the Admin role.",
+          description: "Permanently deletes a user. Requires the Admin role.",
           responses: {
             200: jsonResponse(
               "User deleted successfully",
@@ -346,8 +430,7 @@ export const usersRoute = new Elysia({
           ...secured,
           tags: ["Dashboard"],
           summary: "Users grouped by department",
-          description:
-            "Returns the number of users for each department.",
+          description: "Returns the number of users for each department.",
           responses: {
             200: jsonResponse(
               "User department summary retrieved successfully",

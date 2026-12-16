@@ -9,8 +9,20 @@ import {
   suspendUserQuery,
   deleteUserQuery,
   countUsersQuery,
+  findUserProfileByIdQuery,
 } from "../../../db/schema/queries/users.query";
 import { uploadImage, deleteOldImage } from "../../../utils/uploadimage";
+import {
+  generateRefreshToken,
+  hashToken,
+  refreshExpiry,
+} from "../../../utils/refreshtoken";
+import {
+  createRefreshTokenQuery,
+  findRefreshTokenByHashQuery,
+  revokeSessionQuery,
+  rotateRefreshTokenQuery,
+} from "../../../db/schema/queries/refreshtoken.query";
 
 // ---------------- registerUserSerivce service ----------------
 /**
@@ -44,6 +56,15 @@ export const signupUserService = async (data: NewUser) => {
  */
 export const findUserForLoginService = async (user_username: string) => {
   return await findUserForLoginQuery(user_username);
+};
+
+// ---------------- findUserByIdService service ----------------
+/**
+ * @controller getCurrentUser
+ * @description retrive a user profile data
+ */
+export const findUserProfileByIdService = async (user_id: string) => {
+  return await findUserProfileByIdQuery(user_id);
 };
 
 // ---------------- getAllUsersService service ----------------
@@ -143,4 +164,66 @@ export const suspendUserService = async (
  */
 export const deleteUserService = async (user_id: string) => {
   return await deleteUserQuery(user_id);
+};
+
+// ---------------- issueRefreshToken Service ----------------
+export const issueRefreshTokenService = async (user_id: string) => {
+  const raw = generateRefreshToken();
+
+  await createRefreshTokenQuery({
+    user_id,
+    token_hash: hashToken(raw),
+    session_id: crypto.randomUUID(),
+    expires_at: refreshExpiry(),
+  });
+
+  return raw; // send to controller in cookie, don't store raw in DB
+};
+
+// ---------------- rotateRefreshToken Service ----------------
+type RefreshResult =
+  | {
+      ok: true;
+      user: NonNullable<Awaited<ReturnType<typeof findUserByIdQuery>>>;
+      refreshToken: string;
+    }
+  | { ok: false; reason: "invalid" | "expired" | "reused" | "inactive" };
+
+export const rotateRefreshTokenService = async (
+  raw: string,
+): Promise<RefreshResult> => {
+  const stored = await findRefreshTokenByHashQuery(hashToken(raw));
+  if (!stored) return { ok: false, reason: "invalid" };
+
+  // token that has been revoke but use again = might be stolen → kill the whole session
+  if (stored.revoked_at) {
+    await revokeSessionQuery(stored.session_id);
+    return { ok: false, reason: "reused" };
+  }
+
+  if (stored.expires_at < new Date()) return { ok: false, reason: "expired" };
+
+  // check status always if suspend can't refresh token
+  const user = await findUserByIdQuery(stored.user_id);
+  if (!user || !user.user_active) return { ok: false, reason: "inactive" };
+
+  const newRaw = generateRefreshToken();
+  const rotated = await rotateRefreshTokenQuery(
+    stored,
+    hashToken(newRaw),
+    refreshExpiry(),
+  );
+
+  if (!rotated) {
+    await revokeSessionQuery(stored.session_id);
+    return { ok: false, reason: "reused" };
+  }
+
+  return { ok: true, user, refreshToken: newRaw };
+};
+
+// ---------------- revokeRefreshToken Service ----------------
+export const revokeRefreshTokenService = async (raw: string) => {
+  const stored = await findRefreshTokenByHashQuery(hashToken(raw));
+  if (stored) await revokeSessionQuery(stored.session_id);
 };

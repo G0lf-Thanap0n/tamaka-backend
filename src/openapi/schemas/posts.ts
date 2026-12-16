@@ -1,4 +1,11 @@
-import { arrayOf, dateTime, obj, ref, uuid } from "./utils";
+import {
+  arrayOf,
+  dateTime,
+  nullableString,
+  obj,
+  ref,
+  uuid,
+} from "./utils";
 
 export const postSchemas = {
   Post: obj(
@@ -36,6 +43,87 @@ export const postSchemas = {
       success: { type: "boolean", example: true },
       message: { type: "string" },
       data: arrayOf(ref("Post")),
+      pagination: ref("CursorPagination"),
+    },
+    ["success", "message", "data", "pagination"],
+  ),
+
+  MemberFeedAuthor: obj(
+    {
+      user_id: uuid(),
+      user_name: { type: "string", maxLength: 50 },
+      user_surname: { type: "string", maxLength: 50 },
+      user_username: { type: "string", maxLength: 50 },
+      user_department: {
+        type: "string",
+        enum: ["สำนักปลัด", "สาธารณสุข", "กองคลัง", "งานป้องกันภัย"],
+      },
+      user_image: nullableString,
+    },
+    [
+      "user_id",
+      "user_name",
+      "user_surname",
+      "user_username",
+      "user_department",
+      "user_image",
+    ],
+  ),
+
+  MemberFeedCategory: obj(
+    {
+      category_id: uuid(),
+      category_name: { type: "string", maxLength: 50 },
+    },
+    ["category_id", "category_name"],
+  ),
+
+  MemberFeedEngagement: obj(
+    {
+      likeCount: { type: "integer" },
+      dislikeCount: { type: "integer" },
+      commentCount: { type: "integer" },
+      userVote: {
+        type: "string",
+        enum: ["like", "dislike"],
+        nullable: true,
+      },
+    },
+    ["likeCount", "dislikeCount", "commentCount", "userVote"],
+  ),
+
+  MemberFeedPost: obj(
+    {
+      post_id: uuid(),
+      user_id: uuid("Author user id"),
+      post_title: { type: "string", maxLength: 200 },
+      post_description: { type: "string", maxLength: 500 },
+      post_active: { type: "boolean" },
+      created_at: dateTime(),
+      updated_at: dateTime(),
+      author: ref("MemberFeedAuthor"),
+      categories: arrayOf(ref("MemberFeedCategory")),
+      engagement: ref("MemberFeedEngagement"),
+    },
+    [
+      "post_id",
+      "user_id",
+      "post_title",
+      "post_description",
+      "post_active",
+      "created_at",
+      "updated_at",
+      "author",
+      "categories",
+      "engagement",
+    ],
+  ),
+
+  MemberPostsListResponse: obj(
+    {
+      success: { type: "boolean", example: true },
+      message: { type: "string" },
+      data: arrayOf(ref("MemberFeedPost")),
       pagination: ref("CursorPagination"),
     },
     ["success", "message", "data", "pagination"],
