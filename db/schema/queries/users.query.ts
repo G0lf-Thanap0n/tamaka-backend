@@ -28,7 +28,19 @@ export const findUserByUsernameQuery = async (user_username: string) => {
  * @description create a new user data and hash password
  */
 export const createUserQuery = async (data: NewUser) => {
-  const [user] = await db.insert(users).values(data).returning();
+  const [user] = await db.insert(users).values(data).returning({
+    user_id: users.user_id,
+    user_name: users.user_name,
+    user_surname: users.user_surname,
+    user_username: users.user_username,
+    user_department: users.user_department,
+    user_role: users.user_role,
+    user_image: users.user_image,
+    user_status: users.user_status,
+    user_active: users.user_active,
+    created_at: users.created_at,
+    updated_at: users.updated_at,
+  });
 
   return user;
 };
@@ -86,10 +98,13 @@ export const findUserForLoginQuery = async (user_username: string) => {
   const [user] = await db
     .select({
       user_id: users.user_id,
+      user_name: users.user_name,
+      user_surname: users.user_surname,
       user_username: users.user_username,
       user_password: users.user_password,
       user_role: users.user_role,
       user_department: users.user_department,
+      user_image: users.user_image,
       user_active: users.user_active,
     })
     .from(users)
@@ -127,7 +142,19 @@ export const updateUserStatusQuery = async (
  */
 export const findUserByIdQuery = async (user_id: string) => {
   const [user] = await db
-    .select()
+    .select({
+      user_id: users.user_id,
+      user_name: users.user_name,
+      user_surname: users.user_surname,
+      user_username: users.user_username,
+      user_department: users.user_department,
+      user_role: users.user_role,
+      user_image: users.user_image,
+      user_status: users.user_status,
+      user_active: users.user_active,
+      created_at: users.created_at,
+      updated_at: users.updated_at,
+    })
     .from(users)
     .where(eq(users.user_id, user_id))
     .execute();
@@ -135,7 +162,30 @@ export const findUserByIdQuery = async (user_id: string) => {
   return user;
 };
 
-// ---------------- updateUserService query ----------------
+// ---------------- findUserById query ----------------
+/**
+ * @controller getCurrentUser
+ * @description get user profile data by id
+ */
+export const findUserProfileByIdQuery = async (user_id: string) => {
+  const [user] = await db
+    .select({
+      user_username: users.user_username,
+      user_name: users.user_name,
+      user_surname: users.user_surname,
+      user_image: users.user_image,
+      user_role: users.user_role,
+      user_department: users.user_department,
+      user_active: users.user_active,
+    })
+    .from(users)
+    .where(eq(users.user_id, user_id))
+    .execute();
+
+  return user;
+};
+
+// ---------------- updateUserQuery query ----------------
 /**
  * @controller updateUser
  * @description update user data by id

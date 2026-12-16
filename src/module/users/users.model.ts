@@ -7,9 +7,28 @@ export const paramsUserId = t.Object({ id: t.String({ format: "uuid" }) });
 
 export type ParamsUserIdType = typeof paramsUserId.static;
 
+// ----------------------------- Query Model for GET ALL USERS ROUTE 🕒 -----------------------------
+export const usersListQuerySchema = t.Object({
+  page: t.Optional(
+    t.String({
+      pattern: "^[0-9]+$",
+      description: "Page number (1-based)",
+    }),
+  ),
+  pageSize: t.Optional(
+    t.String({
+      pattern: "^[0-9]+$",
+      description: "Number of records per page",
+    }),
+  ),
+});
+
+export type UsersListQueryType = typeof usersListQuerySchema.static;
+
 // ----------------------------- Cookie Model 🍪 -----------------------------
 export const userCookie = t.Object({
   access_token: t.Optional(t.String()),
+  refresh_token: t.Optional(t.String()),
 });
 
 export type UserCookieType = typeof userCookie.static;
@@ -97,7 +116,7 @@ export const UpdateUserBodySchema = t.Partial(
 
 export type UpdateUserBodyType = typeof UpdateUserBodySchema.static;
 
-// ----------------------------- Body Model for UPDATE ROUTE 💪  -----------------------------
+// ----------------------------- Body Model for SUSPEND ROUTE 💪  -----------------------------
 export const userSuspendBodySchema = createInsertSchema(usersTable.users, {
   user_active: (schema) => t.Boolean({ ...schema, default: true }),
 });

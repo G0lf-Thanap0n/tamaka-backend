@@ -1,5 +1,8 @@
 import { Context } from "elysia";
 import {
+  InvalidCategoryIdsError,
+  getMemberFeedService,
+  attachCategoriesToPostService,
   getAllPostsService,
   getPostByIdService,
   getAllPostsAdminService,
@@ -8,8 +11,10 @@ import {
   suspendPostService,
   deletePostService,
 } from "./posts.service";
+import { normalizePostSearch } from "../../../utils/post-search";
 import { AuthContext } from "../../../middleware/authuser";
 import {
+  attachCategoriesBodyType,
   createPostBodyType,
   updatePostBodyType,
   suspendPostBodyType,
@@ -21,7 +26,7 @@ import {
  * @description Get all posts of a single user
  * @action Public
  */
-export const getAllPosts = async ({ query, set }: Context) => {
+export const getAllPosts = async ({ query, set, user }: AuthContext) => {
   try {
     // default limit is 10
     const limit = Number(query.limit ?? 10);
@@ -73,7 +78,13 @@ export const getAllPosts = async ({ query, set }: Context) => {
     }
 
     // get all posts
-    const result = await getAllPostsService(cursor, limit);
+    const result = await getMemberFeedService(
+      user.user_id,
+      cursor,
+      limit,
+      normalizePostSearch(query.search),
+      query.author_id,
+    );
 
     const nextCursor = result.nextCursor
       ? btoa(
@@ -242,6 +253,48 @@ export const createPost = async ({
 
     set.status = 500;
     return { error: "internal server error" };
+  }
+};
+
+// ----------------------------- ATTACH CATEGORIES TO POST ROUTE -----------------------------
+/**
+ * @route [POST] /api/posts/member/:id/categories
+ * @description Attach existing categories to a post
+ * @action User, Manager
+ */
+export const attachCategoriesToPost = async ({
+  user,
+  set,
+  params,
+  body,
+}: AuthContext & { body: attachCategoriesBodyType }) => {
+  try {
+    const result = await attachCategoriesToPostService(
+      user.user_id,
+      params.id,
+      body.category_ids,
+    );
+
+    if (!result) {
+      set.status = 404;
+      return { error: "Post not found" };
+    }
+
+    set.status = 200;
+    return {
+      success: true,
+      message: "Categories attached to post successfully",
+      data: result,
+    };
+  } catch (err) {
+    if (err instanceof InvalidCategoryIdsError) {
+      set.status = 400;
+      return { error: err.message };
+    }
+
+    console.error("Error attaching categories to post:", err);
+    set.status = 500;
+    return { error: "Internal server error" };
   }
 };
 

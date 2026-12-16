@@ -1,6 +1,7 @@
 import { t } from "elysia";
 import { createInsertSchema } from "drizzle-typebox";
 import { postsTable } from "../../../db/schema/posts.schema";
+import { categoriesTable } from "../../../db/schema/categories.schema";
 
 // ----------------------------- Params User ID Model for Dynamic Route 🕒 -----------------------------
 export const paramsUserId = t.Object({ id: t.String() });
@@ -19,8 +20,8 @@ export const paramsPostId = t.Object({ id: t.String({ format: "uuid" }) });
 
 export type ParamsCategoryIdType = typeof paramsPostId.static;
 
-// ----------------------------- Body Model for GET ALL POSTS ROUTE 💪  -----------------------------
-export const postGetAllBodySchema = t.Object({
+// ----------------------------- Query Model for GET ALL POSTS ROUTE 💪  -----------------------------
+export const postGetAllQuerySchema = t.Object({
   limit: t.Optional(
     t.String({
       pattern: "^[0-9]+$",
@@ -33,9 +34,21 @@ export const postGetAllBodySchema = t.Object({
       description: "Cursor for get next post",
     }),
   ),
+  search: t.Optional(
+    t.String({
+      maxLength: 200,
+      description: "Search post title or description",
+    }),
+  ),
+  author_id: t.Optional(
+    t.String({
+      format: "uuid",
+      description: "Only return posts created by this user",
+    }),
+  ),
 });
 
-export type postGetAllBodyType = typeof postGetAllBodySchema.static;
+export type postGetAllQueryType = typeof postGetAllQuerySchema.static;
 // ----------------------------- Body Model for CREATE POST ROUTE 💪  -----------------------------
 const postCreateBodySchema = createInsertSchema(postsTable.posts, {
   post_title: (schema) => t.String({ ...schema, minLength: 1, maxLength: 200 }),
@@ -49,6 +62,16 @@ export const createPostBodySchema = t.Pick(postCreateBodySchema, [
 ]);
 
 export type createPostBodyType = typeof createPostBodySchema.static;
+
+// ----------------------------- Body Model for ATTACH CATEGORIES ROUTE 💪 -----------------------------
+export const attachCategoriesBodySchema = t.Object({
+  category_ids: t.Array(t.String({ format: "uuid" }), {
+    minItems: 1,
+    uniqueItems: true,
+  }),
+});
+
+export type attachCategoriesBodyType = typeof attachCategoriesBodySchema.static;
 
 // ----------------------------- Body Model for UPDATE ROUTE 💪  -----------------------------
 export const postUpdateBodySchema = createInsertSchema(postsTable.posts, {

@@ -7,6 +7,8 @@
 
 # testing
 /coverage
+/tests
+
 
 # next.js
 /.next/
@@ -34,6 +36,10 @@ yarn-error.log*
 # vercel
 .vercel
 
+
+# AGENTS
+AGENTS.md
+
 **/*.trace
 **/*.zip
 **/*.tar.gz
@@ -41,3 +47,6 @@ yarn-error.log*
 **/*.log
 package-lock.json
 **/*.bun
+
+# GITHUB
+.github

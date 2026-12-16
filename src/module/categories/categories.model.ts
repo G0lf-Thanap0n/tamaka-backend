@@ -7,6 +7,25 @@ export const paramsUserId = t.Object({ id: t.String({ format: "uuid" }) });
 
 export type ParamsUserIdType = typeof paramsUserId.static;
 
+// ----------------------------- Query Model for GET ALL CATEGORIES ROUTE 🕒 -----------------------------
+export const categoriesListQuerySchema = t.Object({
+  limit: t.Optional(
+    t.String({
+      pattern: "^[0-9]+$",
+      description: "Number of records to return (1-50)",
+    }),
+  ),
+  cursor: t.Optional(
+    t.String({
+      minLength: 1,
+      description: "Cursor for the next page",
+    }),
+  ),
+});
+
+export type CategoriesListQueryType =
+  typeof categoriesListQuerySchema.static;
+
 // ----------------------------- Cookie Model 🍪 -----------------------------
 export const userCookie = t.Object({
   access_token: t.Optional(t.String()),
