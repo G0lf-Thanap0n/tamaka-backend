@@ -69,7 +69,11 @@ export const app = new Elysia()
     }
   });
 
-app.listen(Bun.env.PORT || 3030);
+/**
+ * Use when running locally with Bun
+ * but not needed when deploying to Vercel since Vercel handles the server automatically.
+ */
+// app.listen(Bun.env.PORT || 3030);
 
 console.log(
   `🦊 Elysia is running at http://${app.server?.hostname}:${app.server?.port}`,
@@ -79,3 +83,4 @@ console.log(
 );
 
 export type App = typeof app;
+export default app;
