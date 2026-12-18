@@ -29,6 +29,7 @@ export const app = new Elysia()
   .use(
     cors({
       origin: [
+        Bun.env.FRONTEND_URL!,
         "http://localhost:5173",
         "http://localhost:5174",
         "http://localhost:5175",
