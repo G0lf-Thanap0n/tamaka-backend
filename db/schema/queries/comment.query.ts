@@ -1,6 +1,7 @@
 import { db } from "../../index";
 import { comments } from "../../schema/comments.schema";
-import { and, desc, eq, lt, or, InferInsertModel } from "drizzle-orm";
+import { and, desc, eq, lt, or } from "drizzle-orm";
+import type { InferInsertModel } from "drizzle-orm";
 
 export type NewComment = InferInsertModel<typeof comments>;
 

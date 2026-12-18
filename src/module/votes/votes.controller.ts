@@ -1,10 +1,10 @@
-import { AuthContext } from "../../../middleware/authuser";
+import type { AuthContext } from "../../../middleware/authuser";
 import {
   getAllVotesByIdService,
   createVoteByIdService,
   deleteVoteByIdService,
 } from "./votes.service";
-import { createVoteBodyType } from "./vote.model";
+import type { createVoteBodyType } from "./vote.model";
 
 // ----------------------------- GET ALL VOTES BY POST ID ROUTE -----------------------------
 /**

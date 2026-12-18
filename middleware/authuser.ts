@@ -1,4 +1,5 @@
-import Elysia, { Context } from "elysia";
+import Elysia from "elysia";
+import type { Context } from "elysia";
 import { jwtPlugin } from "../utils/jwtplugin";
 import { findUserByIdQuery } from "../db/schema/queries/users.query";
 import { httpError } from "../utils/httpError";

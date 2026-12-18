@@ -1,6 +1,7 @@
 import { db } from "../../index";
 import { users } from "../../schema/users.schema";
-import { eq, asc, count, InferInsertModel } from "drizzle-orm";
+import { eq, asc, count } from "drizzle-orm";
+import type { InferInsertModel } from "drizzle-orm";
 
 export type NewUser = InferInsertModel<typeof users>;
 
@@ -170,6 +171,7 @@ export const findUserByIdQuery = async (user_id: string) => {
 export const findUserProfileByIdQuery = async (user_id: string) => {
   const [user] = await db
     .select({
+      user_id: users.user_id,
       user_username: users.user_username,
       user_name: users.user_name,
       user_surname: users.user_surname,

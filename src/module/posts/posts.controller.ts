@@ -1,9 +1,8 @@
-import { Context } from "elysia";
+import type { Context } from "elysia";
 import {
   InvalidCategoryIdsError,
   getMemberFeedService,
   attachCategoriesToPostService,
-  getAllPostsService,
   getPostByIdService,
   getAllPostsAdminService,
   createPostService,
@@ -12,8 +11,8 @@ import {
   deletePostService,
 } from "./posts.service";
 import { normalizePostSearch } from "../../../utils/post-search";
-import { AuthContext } from "../../../middleware/authuser";
-import {
+import type { AuthContext } from "../../../middleware/authuser";
+import type {
   attachCategoriesBodyType,
   createPostBodyType,
   updatePostBodyType,

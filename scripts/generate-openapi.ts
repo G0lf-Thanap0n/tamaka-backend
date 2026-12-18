@@ -1,7 +1,7 @@
 import { mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { app } from "../src/app";
+import { app } from "../src";
 
 /**
  * Generate a static OpenAPI specification from the live Elysia app.

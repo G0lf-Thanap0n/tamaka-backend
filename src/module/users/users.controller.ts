@@ -1,4 +1,4 @@
-import { Context } from "elysia";
+import type { Context } from "elysia";
 import {
   signupUserService,
   findUserForLoginService,
@@ -13,15 +13,15 @@ import {
   rotateRefreshTokenService,
   findUserProfileByIdService,
 } from "./users.service";
-import {
+import type {
   LoginUserBodyType,
   SignupUserBodyType,
   UpdateUserBodyType,
   suspendUserBodyType,
 } from "./users.model";
 import { updateUserStatusQuery } from "../../../db/schema/queries/users.query";
-import { JWTContext } from "../../../utils/jwtplugin";
-import { AuthContext } from "../../../middleware/authuser";
+import type { JWTContext } from "../../../utils/jwtplugin";
+import type { AuthContext } from "../../../middleware/authuser";
 import {
   getAccessTokenCookieOptions,
   mapAuthUser,
@@ -112,7 +112,7 @@ export const getCurrentUser = async ({ user, set }: AuthContext) => {
   return {
     success: true,
     message: "Current user retrieved successfully",
-    user: currentUser,
+    user: mapAuthUser(currentUser),
   };
 };
 

@@ -1,4 +1,4 @@
-import { NewCategory } from "../../../db/schema/queries/categories.query";
+import type { NewCategory } from "../../../db/schema/queries/categories.query";
 import {
   getAllCategoriesQuery,
   getAllCategoriesAdminQuery,

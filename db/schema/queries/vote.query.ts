@@ -1,6 +1,7 @@
 import { db } from "../../index";
 import { votes } from "../../schema/votes.schema";
-import { and, InferInsertModel } from "drizzle-orm";
+import { and } from "drizzle-orm";
+import type { InferInsertModel } from "drizzle-orm";
 import { eq, sql } from "drizzle-orm";
 
 export type NewVote = InferInsertModel<typeof votes>;

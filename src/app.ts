@@ -71,9 +71,5 @@ export const app = new Elysia()
     }
   });
 
-/**
- * Exported for Vercel and other serverless runtimes.
- * Local development starts the listener in src/index.ts.
- */
 export type App = typeof app;
 export default app;

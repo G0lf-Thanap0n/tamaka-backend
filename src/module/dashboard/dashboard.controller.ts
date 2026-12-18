@@ -1,4 +1,4 @@
-import { AuthContext } from "../../../middleware/authuser";
+import type { AuthContext } from "../../../middleware/authuser";
 import {
   getPostByCategoryService,
   getPostCreationTrendsService,

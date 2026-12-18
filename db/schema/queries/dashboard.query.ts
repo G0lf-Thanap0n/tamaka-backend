@@ -4,9 +4,9 @@ import {
   countDistinct,
   eq,
   gte,
-  InferInsertModel,
   sql,
 } from "drizzle-orm";
+import type { InferInsertModel } from "drizzle-orm";
 import { users } from "../../schema/users.schema";
 import { posts } from "../posts.schema";
 import { categories } from "../categories.schema";

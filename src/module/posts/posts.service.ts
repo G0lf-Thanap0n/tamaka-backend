@@ -1,4 +1,4 @@
-import { NewPost } from "../../../db/schema/queries/posts.query";
+import type { NewPost } from "../../../db/schema/queries/posts.query";
 import {
   getMemberFeedQuery,
   getAllPostsQuery,

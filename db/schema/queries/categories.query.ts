@@ -1,6 +1,7 @@
 import { db } from "../../index";
 import { categories } from "../../schema/categories.schema";
-import { and, desc, eq, lt, or, InferInsertModel } from "drizzle-orm";
+import { and, desc, eq, lt, or } from "drizzle-orm";
+import type { InferInsertModel } from "drizzle-orm";
 
 export type NewCategory = InferInsertModel<typeof categories>;
 

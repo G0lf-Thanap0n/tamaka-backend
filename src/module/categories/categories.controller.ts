@@ -1,4 +1,4 @@
-import { AuthContext } from "../../../middleware/authuser";
+import type { AuthContext } from "../../../middleware/authuser";
 import {
   CategoryAlreadyExistsError,
   CategoryNameConflictError,
@@ -10,7 +10,7 @@ import {
   suspendCategoryByIdService,
   deleteCategoryByIdService,
 } from "./categories.service";
-import {
+import type {
   createCategoryBodyType,
   updateCategoryBodyType,
   suspendCategoryBodyType,

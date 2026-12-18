@@ -6,7 +6,6 @@ import {
   pgEnum,
   boolean,
   timestamp,
-  primaryKey,
 } from "drizzle-orm/pg-core";
 
 // Enum variable type

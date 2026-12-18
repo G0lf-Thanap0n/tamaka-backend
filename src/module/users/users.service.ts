@@ -1,5 +1,5 @@
+import type { NewUser } from "../../../db/schema/queries/users.query";
 import {
-  NewUser,
   findUserByUsernameQuery,
   createUserQuery,
   findUserForLoginQuery,

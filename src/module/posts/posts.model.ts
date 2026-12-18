@@ -1,7 +1,6 @@
 import { t } from "elysia";
 import { createInsertSchema } from "drizzle-typebox";
 import { postsTable } from "../../../db/schema/posts.schema";
-import { categoriesTable } from "../../../db/schema/categories.schema";
 
 // ----------------------------- Params User ID Model for Dynamic Route 🕒 -----------------------------
 export const paramsUserId = t.Object({ id: t.String() });

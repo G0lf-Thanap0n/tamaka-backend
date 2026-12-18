@@ -1,5 +1,6 @@
+/** @jsxImportSource @kitajs/html */
 import Elysia from "elysia";
-import { html, Html } from "@elysiajs/html";
+import { html } from "@elysiajs/html";
 
 export const htmlPage = new Elysia().use(html()).get(
   "/",

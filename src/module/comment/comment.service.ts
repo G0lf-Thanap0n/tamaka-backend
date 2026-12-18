@@ -1,5 +1,5 @@
+import type { NewComment } from "../../../db/schema/queries/comment.query";
 import {
-  NewComment,
   getAllCommentsQuery,
   getAllCommentsAdminQuery,
   createCommentQuery,

@@ -11,9 +11,9 @@ import {
   ilike,
   lt,
   or,
-  InferInsertModel,
   sql,
 } from "drizzle-orm";
+import type { InferInsertModel } from "drizzle-orm";
 import {
   mapMemberFeedPost,
   type MemberFeedCategory,

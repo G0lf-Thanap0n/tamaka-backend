@@ -1,4 +1,4 @@
-import { AuthContext } from "../../../middleware/authuser";
+import type { AuthContext } from "../../../middleware/authuser";
 import {
   getAllCommentsService,
   getAllCommentsAdminService,
@@ -7,7 +7,7 @@ import {
   suspendCommentService,
   deleteCommentService,
 } from "./comment.service";
-import {
+import type {
   createCommentBodyType,
   updateCommentBodyType,
   suspendCommentBodyType,
